@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { WORKER_STATES } from "../states";
 import type {
-  Approval, ApprovalKind, Book, BookPatch, CostEntry, Episode, FeedMusic, Store,
+  Approval, ApprovalAnswer, ApprovalKind, Book, BookPatch, CostEntry, Episode, FeedMusic, Store,
 } from "../types";
 
 const EPISODE_CHAPTER_NUM = 1; // AD-4: an Episode is the single chapter row of its Book.
@@ -11,7 +11,7 @@ const BOOK_COLUMNS: Record<string, string> = {
   title: "title", author: "author", language: "language", feedSlug: "feed_slug", status: "status",
   personaSlugs: "persona_slugs", rawKey: "raw_r2_key", cleanKey: "clean_r2_key",
   scriptText: "script_text", reviewText: "review_text", scriptTargetWords: "script_target_words",
-  regenCount: "regen_count", retryCount: "retry_count", errorMsg: "error_msg",
+  regenCount: "regen_count", rejectCount: "audio_reject_count", retryCount: "retry_count", errorMsg: "error_msg",
   totalCostUsd: "total_cost_usd",
 };
 
@@ -46,6 +46,7 @@ function toBook(row: Row): Book {
     reviewText: (row.review_text as string | null) ?? null,
     scriptTargetWords: (row.script_target_words as number | null) ?? null,
     regenCount: (row.regen_count as number | null) ?? 0,
+    rejectCount: (row.audio_reject_count as number | null) ?? 0,
     retryCount: (row.retry_count as number | null) ?? 0,
     errorMsg: (row.error_msg as string | null) ?? null,
     totalCostUsd: Number(row.total_cost_usd ?? 0),
@@ -59,7 +60,10 @@ function toApproval(row: Row): Approval {
     kind: row.kind as ApprovalKind,
     attempt: row.attempt as number,
     answer: (row.answer as Approval["answer"]) ?? null,
+    reason: (row.reason as string | null) ?? null,
     requestedAt: (row.requested_at as string | null) ?? null,
+    remindedAt: (row.reminded_at as string | null) ?? null,
+    answeredAt: (row.answered_at as string | null) ?? null,
   };
 }
 
@@ -205,6 +209,26 @@ export class SupabaseStore implements Store {
   async markApprovalRequested(id: string, at: Date): Promise<void> {
     const { error } = await this.db.from("approvals").update({ requested_at: at.toISOString() }).eq("id", id);
     check(error, "Marking the approval as requested");
+  }
+
+  async getApproval(id: string): Promise<Approval | null> {
+    const { data, error } = await this.db.from("approvals").select("*").eq("id", id).maybeSingle();
+    check(error, "Loading the approval record");
+    return data ? toApproval(data) : null;
+  }
+
+  async recordAnswer(id: string, answer: ApprovalAnswer, reason: string | null, at: Date): Promise<boolean> {
+    // The "answer is null" filter makes the first answer win even if two arrive together (E01-REQ-28).
+    const { data, error } = await this.db.from("approvals")
+      .update({ answer, reason, answered_at: at.toISOString() })
+      .eq("id", id).is("answer", null).select("id");
+    check(error, "Saving the answer");
+    return (data ?? []).length > 0;
+  }
+
+  async markApprovalReminded(id: string, at: Date): Promise<void> {
+    const { error } = await this.db.from("approvals").update({ reminded_at: at.toISOString() }).eq("id", id);
+    check(error, "Marking the approval as reminded");
   }
 
   async logEvent(

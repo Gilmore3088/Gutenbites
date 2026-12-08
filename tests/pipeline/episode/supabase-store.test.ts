@@ -82,7 +82,7 @@ describe("SupabaseStore", () => {
 
     expect(find(calls, "titles", "not")!.args).toEqual(["persona_slugs", "is", null]);
     expect(find(calls, "titles", "in")!.args).toEqual([
-      "status", ["queued", "ingested", "cleaned", "scripted", "narrated", "audio_pending"],
+      "status", ["queued", "ingested", "cleaned", "scripted", "narrated", "audio_pending", "audio_approved"],
     ]);
   });
 
@@ -99,6 +99,44 @@ describe("SupabaseStore", () => {
     expect(await new SupabaseStore(fakeDb().db).getSpendLimit()).toBeNull();
   });
 
+  it("saves an answer only where none exists, so the first answer stands (E01-REQ-28)", async () => {
+    const at = new Date("2026-12-08T12:00:00Z");
+    const first = fakeDb({ approvals: { data: [{ id: "a-1" }] } });
+    expect(await new SupabaseStore(first.db).recordAnswer("a-1", "rejected", "too fast", at)).toBe(true);
+
+    expect(find(first.calls, "approvals", "update")!.args[0]).toEqual({
+      answer: "rejected", reason: "too fast", answered_at: "2026-12-08T12:00:00.000Z",
+    });
+    expect(find(first.calls, "approvals", "is")!.args).toEqual(["answer", null]);
+    expect(find(first.calls, "approvals", "eq")!.args).toEqual(["id", "a-1"]);
+
+    const second = fakeDb({ approvals: { data: [] } });
+    expect(await new SupabaseStore(second.db).recordAnswer("a-1", "approved", null, at)).toBe(false);
+  });
+
+  it("reads an approval with its answer, note and times, and marks a reminder", async () => {
+    const row = {
+      id: "a-1", title_id: "title-1", kind: "audio", attempt: 2, answer: "rejected", reason: "too fast",
+      requested_at: "2026-12-06T12:00:00Z", reminded_at: null, answered_at: "2026-12-07T12:00:00Z",
+    };
+    const { db, calls } = fakeDb({ approvals: { data: row } });
+    const store = new SupabaseStore(db);
+
+    expect(await store.getApproval("a-1")).toEqual({
+      id: "a-1", titleId: "title-1", kind: "audio", attempt: 2, answer: "rejected", reason: "too fast",
+      requestedAt: "2026-12-06T12:00:00Z", remindedAt: null, answeredAt: "2026-12-07T12:00:00Z",
+    });
+
+    await store.markApprovalReminded("a-1", new Date("2026-12-08T12:00:00Z"));
+    expect(find(calls, "approvals", "update")!.args[0]).toEqual({ reminded_at: "2026-12-08T12:00:00.000Z" });
+  });
+
+  it("stores the rejection count in its own column", async () => {
+    const { db, calls } = fakeDb();
+    await new SupabaseStore(db).updateBook("title-1", { rejectCount: 2 });
+    expect(find(calls, "titles", "update")!.args[0]).toEqual({ audio_reject_count: 2 });
+  });
+
   it("surfaces database errors instead of failing silently", async () => {
     const { db } = fakeDb({ book_costs: { error: { message: "permission denied" } } });
     await expect(new SupabaseStore(db).bookCost("title-1")).rejects.toThrow(/permission denied/);
@@ -107,6 +145,8 @@ describe("SupabaseStore", () => {
 
 describe("loadReviewAudio", () => {
   const APPROVAL_ID = "0b3a473d-1410-4961-817e-5fc86cc9028b";
+  const TITLE = { title: "Pride and Prejudice", author: "Austen, Jane", persona_slugs: ["margo-vale"] };
+  const EPISODE = { audio_final_r2_key: "audio/final/1342/episode.mp3", duration_secs: 1200 };
 
   it("returns nothing for a malformed id without querying", async () => {
     const { db, calls } = fakeDb();
@@ -120,16 +160,55 @@ describe("loadReviewAudio", () => {
 
   it("gives the player a short-lived signed link, never a public one", async () => {
     const { db, calls } = fakeDb({
-      approvals: { data: { title_id: "title-1", kind: "audio" } },
-      titles: { data: { title: "Pride and Prejudice", author: "Austen, Jane", persona_slugs: ["margo-vale"] } },
-      chapters: { data: { audio_final_r2_key: "audio/final/1342/episode.mp3", duration_secs: 1200 } },
+      approvals: { data: { title_id: "title-1", kind: "audio", answer: null, requested_at: "2026-12-08T12:00:00Z" } },
+      titles: { data: { ...TITLE, status: "audio_pending" } },
+      chapters: { data: EPISODE },
     });
     const review = await loadReviewAudio(db, APPROVAL_ID);
 
     expect(review).toEqual({
+      approvalId: APPROVAL_ID, kind: "audio",
       title: "Pride and Prejudice", author: "Austen, Jane", personas: ["Margo Vale"],
       durationSecs: 1200, audioUrl: "https://signed.example.test/audio/final/1342/episode.mp3",
+      answer: null, note: null, answeredAt: null, canAnswer: true, reviewText: null,
     });
     expect(find(calls, "storage", "createSignedUrl")!.args).toEqual(["audio/final/1342/episode.mp3", 3600]);
+  });
+
+  it("shows the first answer and hides the buttons once the audio is answered", async () => {
+    const { db } = fakeDb({
+      approvals: { data: {
+        title_id: "title-1", kind: "audio", answer: "rejected", reason: "too fast",
+        requested_at: "2026-12-08T12:00:00Z", answered_at: "2026-12-08T13:00:00Z",
+      } },
+      titles: { data: { ...TITLE, status: "cleaned" } },
+      chapters: { data: EPISODE },
+    });
+
+    expect(await loadReviewAudio(db, APPROVAL_ID)).toMatchObject({
+      answer: "rejected", note: "too fast", answeredAt: "2026-12-08T13:00:00Z", canAnswer: false,
+    });
+  });
+
+  it("hides the buttons when the Book is not waiting on this audio", async () => {
+    const { db } = fakeDb({
+      approvals: { data: { title_id: "title-1", kind: "audio", answer: null, requested_at: "2026-12-08T12:00:00Z" } },
+      titles: { data: { ...TITLE, status: "stopped" } },
+      chapters: { data: EPISODE },
+    });
+
+    expect((await loadReviewAudio(db, APPROVAL_ID))!.canAnswer).toBe(false);
+  });
+
+  it("shows the Final post with the Review and no buttons", async () => {
+    const { db } = fakeDb({
+      approvals: { data: { title_id: "title-1", kind: "final_post", answer: null, requested_at: "2026-12-08T12:00:00Z" } },
+      titles: { data: { ...TITLE, status: "post_pending", review_text: "A warm review." } },
+      chapters: { data: EPISODE },
+    });
+
+    expect(await loadReviewAudio(db, APPROVAL_ID)).toMatchObject({
+      kind: "final_post", reviewText: "A warm review.", canAnswer: false,
+    });
   });
 });

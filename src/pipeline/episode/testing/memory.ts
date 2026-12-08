@@ -1,5 +1,6 @@
+import { WORKER_STATES } from "../states";
 import type {
-  Approval, ApprovalKind, Book, BookPatch, CostEntry, Episode, FeedMusic, Storage, Store,
+  Approval, ApprovalAnswer, ApprovalKind, Book, BookPatch, CostEntry, Episode, FeedMusic, Storage, Store,
 } from "../types";
 
 export interface LoggedEvent {
@@ -9,8 +10,6 @@ export interface LoggedEvent {
   to: string | null;
   meta: Record<string, unknown>;
 }
-
-const ACTIVE_STATES = ["queued", "ingested", "cleaned", "scripted", "narrated", "audio_pending"];
 
 /** In-memory stand-in for the database, used by tests and the mock end-to-end run. */
 export class MemoryStore implements Store {
@@ -54,6 +53,7 @@ export class MemoryStore implements Store {
       reviewText: null,
       scriptTargetWords: null,
       regenCount: 0,
+      rejectCount: 0,
       retryCount: 0,
       errorMsg: null,
       totalCostUsd: 0,
@@ -67,7 +67,7 @@ export class MemoryStore implements Store {
   }
 
   async listActiveBooks(): Promise<Book[]> {
-    return this.books.filter((b) => ACTIVE_STATES.includes(b.status)).map((b) => ({ ...b }));
+    return this.books.filter((b) => WORKER_STATES.includes(b.status)).map((b) => ({ ...b }));
   }
 
   async updateBook(id: string, patch: BookPatch): Promise<void> {
@@ -129,7 +129,8 @@ export class MemoryStore implements Store {
 
   async createApproval(titleId: string, kind: ApprovalKind, attempt: number): Promise<Approval> {
     const approval: Approval = {
-      id: this.id("approval"), titleId, kind, attempt, answer: null, requestedAt: null,
+      id: this.id("approval"), titleId, kind, attempt, answer: null, reason: null,
+      requestedAt: null, remindedAt: null, answeredAt: null,
     };
     this.approvals.push(approval);
     return { ...approval };
@@ -142,10 +143,30 @@ export class MemoryStore implements Store {
     return matching.length > 0 ? { ...matching[0] } : null;
   }
 
-  async markApprovalRequested(id: string, at: Date): Promise<void> {
+  private findApproval(id: string): Approval {
     const approval = this.approvals.find((a) => a.id === id);
     if (!approval) throw new Error(`Approval not found: ${id}`);
-    approval.requestedAt = at.toISOString();
+    return approval;
+  }
+
+  async markApprovalRequested(id: string, at: Date): Promise<void> {
+    this.findApproval(id).requestedAt = at.toISOString();
+  }
+
+  async getApproval(id: string): Promise<Approval | null> {
+    const approval = this.approvals.find((a) => a.id === id);
+    return approval ? { ...approval } : null;
+  }
+
+  async recordAnswer(id: string, answer: ApprovalAnswer, reason: string | null, at: Date): Promise<boolean> {
+    const approval = this.findApproval(id);
+    if (approval.answer !== null) return false;
+    Object.assign(approval, { answer, reason, answeredAt: at.toISOString() });
+    return true;
+  }
+
+  async markApprovalReminded(id: string, at: Date): Promise<void> {
+    this.findApproval(id).remindedAt = at.toISOString();
   }
 
   async logEvent(

@@ -36,20 +36,34 @@ export interface ScriptPromptInput {
   targetWords: number;
   minWords: number;
   maxWords: number;
+  /** Set when the owner rejected the previous episode's audio. */
+  rejection?: { note: string | null; rejectedScript: string | null } | null;
+}
+
+function rejectionSection(rejection: NonNullable<ScriptPromptInput["rejection"]>): string {
+  return [
+    "The owner of the podcast listened to your previous episode for this book and rejected it.",
+    "Write a new episode that is clearly better, not a light edit of the rejected one.",
+    rejection.note
+      ? `The owner's note on what to change: "${rejection.note}"`
+      : "The owner left no note, so take a fresh approach to structure, emphasis and opening.",
+    rejection.rejectedScript ? `<REJECTED SCRIPT>\n${rejection.rejectedScript}\n</REJECTED SCRIPT>` : "",
+  ].filter(Boolean).join("\n");
 }
 
 export function scriptPrompt(input: ScriptPromptInput): string {
-  const { persona, bookTitle, author, source, sourceIsDigest, targetWords, minWords, maxWords } = input;
+  const { persona, bookTitle, author, source, sourceIsDigest, targetWords, minWords, maxWords, rejection } = input;
   const sourceLabel = sourceIsDigest ? "PART-BY-PART SUMMARY OF THE BOOK" : "FULL TEXT OF THE BOOK";
   return [
     "TASK: SCRIPT",
     `Write one podcast episode script that summarizes the whole of "${bookTitle}" by ${author}, from first page to last, in your own voice.`,
     "Cover the full arc: the world of the book, the main characters, the turning points and the ending. Say why it is still worth a listener's time.",
     scriptFormatRules(persona, targetWords, minWords, maxWords),
+    rejection ? rejectionSection(rejection) : "",
     `<${sourceLabel}>`,
     source,
     `</${sourceLabel}>`,
-  ].join("\n\n");
+  ].filter(Boolean).join("\n\n");
 }
 
 export interface RevisePromptInput {

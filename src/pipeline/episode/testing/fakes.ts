@@ -57,7 +57,7 @@ export function testConfig(overrides: Partial<EngineConfig> = {}): EngineConfig 
       maxInputChars: 500_000, summaryPartChars: 150_000, maxOutputTokens: 8192,
     },
     audio: { minSecs: 600, maxSecs: 1800 },
-    limits: { maxStepFailures: 3, maxRegenerations: 3, bookCeilingUsd: 5, defaultMonthlyLimitUsd: 25 },
+    limits: { maxStepFailures: 3, maxRegenerations: 3, maxRejections: 3, reminderAfterDays: 2, bookCeilingUsd: 5, defaultMonthlyLimitUsd: 25 },
     defaultPersona: "margo-vale",
     personas: TEST_PERSONAS.map((p) => ({ ...p })),
     email: { owner: "owner@example.test", from: "GutenBites <sender@example.test>" },

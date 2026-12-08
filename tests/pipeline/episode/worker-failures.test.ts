@@ -30,7 +30,7 @@ describe("retry and failure (E01-REQ-18, E01-REQ-19)", () => {
     const llmCalls = h.llm.calls.length;
 
     const [second] = await runWorker(h);
-    expect(second.steps).toEqual(["narrate", "finish", "announce"]);
+    expect(second.steps).toEqual(["narrate", "finish", "await_audio"]);
     expect(h.store.costs.filter((c) => c.step === "write")).toHaveLength(writingCosts);
     expect(h.llm.calls).toHaveLength(llmCalls);
     expect(h.gutenberg.textFetches).toBe(1);

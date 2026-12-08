@@ -1,10 +1,11 @@
 import { failureNotice } from "./emails";
 import { STEP_FOR_STATE, STOPPED_STATE } from "./states";
-import { announceStep } from "./steps/announce";
+import { awaitAudioStep } from "./steps/await-audio";
 import { cleanStep } from "./steps/clean";
 import { finishStep } from "./steps/finish";
 import { ingestStep } from "./steps/ingest";
 import { narrateStep } from "./steps/narrate";
+import { postStep } from "./steps/post";
 import { writeStep } from "./steps/write";
 import { StopBookError } from "./types";
 import type { Book, Deps, Step } from "./types";
@@ -15,7 +16,8 @@ const STEPS: Record<string, Step> = {
   write: writeStep,
   narrate: narrateStep,
   finish: finishStep,
-  announce: announceStep,
+  await_audio: awaitAudioStep,
+  post: postStep,
 };
 
 export interface BookRunResult {

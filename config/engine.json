@@ -30,6 +30,8 @@
   "limits": {
     "maxStepFailures": 3,
     "maxRegenerations": 3,
+    "maxRejections": 3,
+    "reminderAfterDays": 2,
     "bookCeilingUsd": 5,
     "defaultMonthlyLimitUsd": 25
   },
