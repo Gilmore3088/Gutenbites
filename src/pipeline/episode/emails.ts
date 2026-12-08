@@ -29,6 +29,10 @@ function build(
   };
 }
 
+function reviewUrl(deps: Deps, approvalId: string): string {
+  return `${deps.config.siteUrl}/admin/review/${approvalId}`;
+}
+
 export function startNotice(deps: Deps, book: Book, persona: Persona): EmailMessage {
   return build(deps, `Started: ${book.title}`, [
     `Production has started on "${book.title}" by ${book.author} (Project Gutenberg #${book.gutenbergId}).`,
@@ -38,18 +42,54 @@ export function startNotice(deps: Deps, book: Book, persona: Persona): EmailMess
 }
 
 export function audioReady(
+  deps: Deps, book: Book, persona: Persona, approvalId: string, durationSecs: number, costUsd: number,
+  isReplacement = false
+): EmailMessage {
+  const minutes = Math.round(durationSecs / SECONDS_PER_MINUTE);
+  const opening = isReplacement
+    ? `A new episode for "${book.title}" replaces the one you rejected`
+    : `The episode for "${book.title}" is ready to hear`;
+  return build(
+    deps,
+    `${isReplacement ? "New audio" : "Audio"} is ready: ${book.title}`,
+    [
+      `${opening}: about ${minutes} minutes, hosted by ${persona.name}.`,
+      `Spent on this Book so far: $${costUsd.toFixed(2)}.`,
+      "The link opens a page with a player and the Approve and Reject buttons. You need to be logged in to the admin area.",
+    ],
+    { url: reviewUrl(deps, approvalId), label: "Listen to the audio" }
+  );
+}
+
+export function audioReminder(deps: Deps, book: Book, approvalId: string, daysWaiting: number): EmailMessage {
+  return build(
+    deps,
+    `Reminder: the audio for ${book.title} is waiting`,
+    [
+      `The episode for "${book.title}" has waited ${daysWaiting} days for your answer.`,
+      "Nothing moves until you approve or reject it. This is the only reminder you will get for this audio.",
+    ],
+    { url: reviewUrl(deps, approvalId), label: "Listen and answer" }
+  );
+}
+
+/** The Final post as story 1 wrote it: the Review in full and a link to the approved audio. */
+export function finalPost(
   deps: Deps, book: Book, persona: Persona, approvalId: string, durationSecs: number, costUsd: number
 ): EmailMessage {
   const minutes = Math.round(durationSecs / SECONDS_PER_MINUTE);
+  const review = (book.reviewText ?? "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   return build(
     deps,
-    `Audio is ready: ${book.title}`,
+    `Final post: ${book.title}`,
     [
-      `The episode for "${book.title}" is ready to hear: about ${minutes} minutes, hosted by ${persona.name}.`,
+      `You approved the audio for "${book.title}". Here is the Final post: the episode (about ${minutes} minutes, hosted by ${persona.name}) and the Review below.`,
+      "The Review:",
+      ...review,
       `Spent on this Book so far: $${costUsd.toFixed(2)}.`,
-      "The link opens a page with a player. You need to be logged in to the admin area.",
+      "Nothing is published yet. The link opens the audio and the Review together.",
     ],
-    { url: `${deps.config.siteUrl}/admin/review/${approvalId}`, label: "Listen to the audio" }
+    { url: reviewUrl(deps, approvalId), label: "Open the Final post" }
   );
 }
 

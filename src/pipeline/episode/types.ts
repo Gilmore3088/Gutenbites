@@ -35,6 +35,8 @@ export interface Book {
   reviewText: string | null;
   scriptTargetWords: number | null;
   regenCount: number;
+  /** Times the owner has rejected this Book's audio since it was last named. */
+  rejectCount: number;
   retryCount: number;
   errorMsg: string | null;
   totalCostUsd: number;
@@ -55,14 +57,19 @@ export interface Episode {
 }
 
 export type ApprovalKind = "audio" | "final_post";
+export type ApprovalAnswer = "approved" | "rejected";
 
 export interface Approval {
   id: string;
   titleId: string;
   kind: ApprovalKind;
   attempt: number;
-  answer: "approved" | "rejected" | null;
+  answer: ApprovalAnswer | null;
+  /** The owner's optional note on a rejection. */
+  reason: string | null;
   requestedAt: string | null;
+  remindedAt: string | null;
+  answeredAt: string | null;
 }
 
 export interface CostEntry {
@@ -98,6 +105,10 @@ export interface Store {
   /** The newest approval record of this kind for the Book, if any. */
   latestApproval(titleId: string, kind: ApprovalKind): Promise<Approval | null>;
   markApprovalRequested(id: string, at: Date): Promise<void>;
+  getApproval(id: string): Promise<Approval | null>;
+  /** Saves the owner's answer only if none exists yet; false means an earlier answer stands (AD-5). */
+  recordAnswer(id: string, answer: ApprovalAnswer, reason: string | null, at: Date): Promise<boolean>;
+  markApprovalReminded(id: string, at: Date): Promise<void>;
   logEvent(titleId: string, type: string, from: string | null, to: string | null, meta?: Record<string, unknown>): Promise<void>;
   countEvents(titleId: string, type: string): Promise<number>;
 }
@@ -181,6 +192,8 @@ export interface EngineConfig {
   limits: {
     maxStepFailures: number;
     maxRegenerations: number;
+    maxRejections: number;
+    reminderAfterDays: number;
     bookCeilingUsd: number;
     defaultMonthlyLimitUsd: number;
   };

@@ -3,6 +3,7 @@ import { personasForBook } from "../personas";
 import {
   personaSystemPrompt, reviewPrompt, revisePrompt, scriptPrompt, summaryPrompt, SUMMARY_SYSTEM_PROMPT,
 } from "../prompts";
+import { rejectionFeedback } from "../rejection";
 import { countWords, formatScript, parseScript } from "../script-format";
 import type { Book, Deps, Persona, StepOutcome } from "../types";
 
@@ -67,7 +68,7 @@ async function firstDraft(book: Book, persona: Persona, targetWords: number, dep
   const { source, isDigest } = await loadSource(book, deps);
   const prompt = scriptPrompt({
     persona, bookTitle: book.title, author: book.author, source, sourceIsDigest: isDigest,
-    targetWords, minWords, maxWords,
+    targetWords, minWords, maxWords, rejection: await rejectionFeedback(book, deps),
   });
   return (await paidCompletion(book, STEP, { model: config.models.script, system, prompt, maxTokens: maxOutputTokens }, deps)).text;
 }

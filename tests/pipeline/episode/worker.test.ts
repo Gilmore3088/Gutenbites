@@ -25,7 +25,7 @@ describe("production worker: one Book end to end", () => {
     const id = await queueBook(h);
     const [result] = await runWorker(h);
 
-    expect(result.steps).toEqual(["ingest", "clean", "write", "narrate", "finish", "announce"]);
+    expect(result.steps).toEqual(["ingest", "clean", "write", "narrate", "finish", "await_audio"]);
     expect((await h.store.getBook(id)).status).toBe("audio_pending");
 
     expect(h.email.sent).toHaveLength(2);

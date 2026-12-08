@@ -4,7 +4,7 @@ import type { Book, Deps, StepOutcome } from "../types";
 
 /**
  * audio pending: emails the owner the link to listen, once (E01-REQ-07).
- * The Book then waits here for the owner; the answer arrives in story 2.
+ * Called by the await-audio step, which then waits for the owner's answer.
  */
 export async function announceStep(book: Book, deps: Deps): Promise<StepOutcome> {
   const { store, email, config } = deps;
@@ -17,7 +17,8 @@ export async function announceStep(book: Book, deps: Deps): Promise<StepOutcome>
   const [persona] = personasForBook(book, config);
   const cost = await store.bookCost(book.id);
 
-  await email.send(audioReady(deps, book, persona, approval.id, episode?.durationSecs ?? 0, cost));
+  const isReplacement = book.rejectCount > 0;
+  await email.send(audioReady(deps, book, persona, approval.id, episode?.durationSecs ?? 0, cost, isReplacement));
   await store.markApprovalRequested(approval.id, deps.now());
   await store.logEvent(book.id, "audio_ready_sent", null, null, { approval_id: approval.id });
   return "waiting";
