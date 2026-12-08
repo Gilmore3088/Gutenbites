@@ -108,8 +108,8 @@ This epic makes each measure readable. It does not aim for a band.
 - Decision (2026-12-07): the owner chose this epic first and set its end at one Book end to end.
 - Decision (2026-12-07): the owner approved AD-1 to AD-7.
 - Decision (2026-12-07): one Persona first; two-host Episodes are Story 4.
-- Assumption: AD-8, one configured voice for each Persona with audio built line by line, awaits the owner's approval.
-- Assumption: the monthly spend limit is $25 until Story 1 shows the cost of one Book.
+- Decision (2026-12-07): the owner approved AD-8, one configured voice for each Persona with audio built line by line, with Story 1.
+- Decision (2026-12-07): the monthly spend limit is $25 until Story 1 shows the cost of one Book.
 - Open question: what must an Episode never do? Owner; before Story 3 publishes.
 - Open question: is the draft cast accepted, and which narration voice does each Persona use? Owner; before Story 1 writes a script.
 - Open question: do the narration service's terms allow ad-funded Episodes? Owner; before Story 3 publishes.

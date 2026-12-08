@@ -23,7 +23,7 @@ sources:
 - [Data schema and migrations](#data-schema-and-migrations): new tables and columns
 - [Component and state flows](#component-and-state-flows): who does what, in order
 - [AI and probabilistic boundaries](#ai-and-probabilistic-boundaries): limits on the AI writing
-- [Invariants and decisions](#invariants-and-decisions): seven approved decisions, AD-1 to AD-7, and one proposed, AD-8
+- [Invariants and decisions](#invariants-and-decisions): eight approved decisions, AD-1 to AD-8
 - [Stack](#stack): one new dependency
 - [Spine impact and deferred](#spine-impact-and-deferred): what is left to the build
 - [Open questions](#open-questions): four, all for the owner
@@ -204,7 +204,7 @@ sequenceDiagram
 - **Rule:** The worker shall narrate each script line in the configured voice of that line's Persona.
 - **Why:** a script marked by speaker works for one host and for two. Today the code holds one voice for each Feed.
 
-[ASSUMPTION: Winston proposed AD-8 after the owner asked for Personas. The owner has not approved it.]
+The owner approved AD-8 with Story 1 on 2026-12-07.
 
 ## Stack
 

@@ -8,7 +8,7 @@ okrs: [OKR-1]
 invariants: [INV-3, INV-4, INV-5]
 context: [_bmad-output/initiative-content-engine/tickets/epic-production-line/arch-epic-production-line/arch-epic-production-line.md, _bmad-output/initiative-content-engine/tickets/epic-production-line/prd-epic-production-line/prd-epic-production-line.md, _bmad-output/initiative-content-engine/prd-content-engine/cast.md, .impeccable.md]
 after: []
-refined: false
+refined: true
 hitl: true
 risk: medium
 ---
@@ -71,8 +71,9 @@ Verify: The owner names one Book and one Persona, gets a start notice, then an e
 ## Notes
 
 - Person steps: the owner adds the service keys as GitHub secrets; the owner picks the narration voice for the first Persona from samples.
-- Assumption: the first Book uses Margo Vale unless the owner names another Persona.
-- Assumption: the monthly spend limit is $25.
-- Assumption: emails come from the email service's test sender and go to the owner's own address, held in configuration.
-- Assumption: in this story the emailed link opens a logged-in page with a player only.
-- Assumption: AD-8 awaits the owner's approval.
+- Decision (2026-12-07): the owner approved this story as written.
+- Decision (2026-12-07): the first Book uses Margo Vale unless the owner names another Persona.
+- Decision (2026-12-07): the monthly spend limit is $25.
+- Decision (2026-12-07): emails come from the email service's test sender and go to the owner's own address, held in configuration.
+- Decision (2026-12-07): in this story the emailed link opens a logged-in page with a player only.
+- Decision (2026-12-07): the owner approved AD-8 with this story.
