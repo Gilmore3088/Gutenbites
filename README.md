@@ -16,7 +16,7 @@ ingest -> clean -> segment -> enrich -> synthesize -> postprocess -> qa -> publi
 | `clean` | Strips Gutenberg boilerplate and normalizes the text |
 | `segment` | Splits the book into episode-sized chapters |
 | `enrich` | Uses Claude to write episode titles, summaries and show notes |
-| `synthesize` | Text-to-speech through OpenAI or ElevenLabs (or a mock for tests) |
+| `synthesize` | Text-to-speech through ElevenLabs (or a mock for tests) |
 | `postprocess` | Assembles audio and uploads it to object storage (S3-compatible / R2) |
 | `qa` | Automated checks plus an admin approval queue |
 | `publish` | Adds approved episodes to the podcast RSS feeds |
@@ -32,7 +32,7 @@ run on a schedule through a protected cron endpoint.
 
 ## Stack
 
-Next.js · React · TypeScript · Supabase · Anthropic Claude · OpenAI / ElevenLabs TTS ·
+Next.js · React · TypeScript · Supabase · Anthropic Claude · ElevenLabs TTS ·
 S3-compatible storage · Vitest · Vercel
 
 ## Running locally
@@ -50,12 +50,15 @@ npm test
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Supabase |
 | `ANTHROPIC_API_KEY` | Claude, for episode metadata and QA |
-| `TTS_PROVIDER` | `openai` (default), `elevenlabs` or `mock` |
-| `OPENAI_API_KEY`, `OPENAI_TTS_VOICE` | OpenAI narration |
+| `TTS_PROVIDER` | `elevenlabs` (default), `mock` or `openai` (see below) |
 | `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | ElevenLabs narration |
+| `OPENAI_API_KEY`, `OPENAI_TTS_VOICE` | Only for `TTS_PROVIDER=openai` |
 | `STORAGE_BUCKET` | Audio storage bucket |
 | `CRON_SECRET` | Protects the scheduled pipeline endpoint |
 
 Set `MOCK_TTS=true` to run the pipeline without paying for narration.
+
+`TTS_PROVIDER=openai` uses `tts-1`, which OpenAI
+[shuts down on 2027-01-06](https://developers.openai.com/api/docs/deprecations).
 
 Product requirements: [`gutenbites-prd.md`](gutenbites-prd.md).

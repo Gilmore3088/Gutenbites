@@ -3,11 +3,11 @@ import { readFileSync, unlinkSync, mkdtempSync } from "fs";
 import path from "path";
 import os from "os";
 
-const MAX_CHUNK_CHARS = 4096; // OpenAI TTS supports up to 4096 chars per request
+const MAX_CHUNK_CHARS = 4096; // OpenAI per-request cap, the lowest of the providers
 const MAX_RETRIES = 3;
 const RETRY_DELAYS_MS = [1000, 5000, 15000];
 const USE_MOCK_TTS = process.env.MOCK_TTS === "true";
-const TTS_PROVIDER = process.env.TTS_PROVIDER ?? "openai"; // "openai" | "elevenlabs" | "mock"
+const TTS_PROVIDER = process.env.TTS_PROVIDER ?? "elevenlabs"; // "elevenlabs" | "openai" | "mock"
 
 export function chunkTextBySentence(text: string): string[] {
   const sentences = text.match(/[^.!?]+[.!?]+[\s]*/g) || [text];
@@ -106,7 +106,7 @@ async function synthesizeElevenLabs(
           },
           body: JSON.stringify({
             text,
-            model_id: "eleven_turbo_v2",
+            model_id: "eleven_flash_v2",
             voice_settings: { stability: 0.5, similarity_boost: 0.75 },
           }),
         }
@@ -137,14 +137,14 @@ export async function synthesizeChunk(
 
   let audio: Buffer;
 
-  if (TTS_PROVIDER === "elevenlabs") {
-    const voice = voiceId ?? process.env.ELEVENLABS_VOICE_ID ?? "";
-    audio = await synthesizeElevenLabs(text, voice);
-  } else {
-    // Default: OpenAI TTS
+  if (TTS_PROVIDER === "openai") {
+    // Opt-in only: OpenAI shuts down tts-1 on 2027-01-06
     // Voice options: alloy, echo, fable, onyx, nova, shimmer
     const voice = process.env.OPENAI_TTS_VOICE ?? "onyx";
     audio = await synthesizeOpenAI(text, voice);
+  } else {
+    const voice = voiceId ?? process.env.ELEVENLABS_VOICE_ID ?? "";
+    audio = await synthesizeElevenLabs(text, voice);
   }
 
   return { audio, charCount: text.length };
