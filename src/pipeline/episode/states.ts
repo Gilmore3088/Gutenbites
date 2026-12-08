@@ -1,6 +1,6 @@
 /**
  * Book states on the content-engine path (design: "Component and state flows").
- * A Book waits for the owner in audio_pending; story 3 adds the step for post_pending.
+ * A Book waits for the owner twice: in audio_pending and in post_pending.
  */
 export const EPISODE_STATES = [
   "queued", "ingested", "cleaned", "scripted", "narrated",
@@ -21,6 +21,7 @@ export const STEP_FOR_STATE: Record<string, string> = {
   narrated: "finish",
   audio_pending: "await_audio",
   audio_approved: "post",
+  post_pending: "await_post",
 };
 
 export const WORKER_STATES = Object.keys(STEP_FOR_STATE);

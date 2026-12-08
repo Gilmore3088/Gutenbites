@@ -82,7 +82,8 @@ describe("SupabaseStore", () => {
 
     expect(find(calls, "titles", "not")!.args).toEqual(["persona_slugs", "is", null]);
     expect(find(calls, "titles", "in")!.args).toEqual([
-      "status", ["queued", "ingested", "cleaned", "scripted", "narrated", "audio_pending", "audio_approved"],
+      "status",
+      ["queued", "ingested", "cleaned", "scripted", "narrated", "audio_pending", "audio_approved", "post_pending"],
     ]);
   });
 
@@ -170,7 +171,8 @@ describe("loadReviewAudio", () => {
       approvalId: APPROVAL_ID, kind: "audio",
       title: "Pride and Prejudice", author: "Austen, Jane", personas: ["Margo Vale"],
       durationSecs: 1200, audioUrl: "https://signed.example.test/audio/final/1342/episode.mp3",
-      answer: null, note: null, answeredAt: null, canAnswer: true, reviewText: null,
+      answer: null, note: null, answeredAt: null, canAnswer: true,
+      episodeTitle: null, episodeDescription: null, reviewText: null,
     });
     expect(find(calls, "storage", "createSignedUrl")!.args).toEqual(["audio/final/1342/episode.mp3", 3600]);
   });
@@ -200,15 +202,39 @@ describe("loadReviewAudio", () => {
     expect((await loadReviewAudio(db, APPROVAL_ID))!.canAnswer).toBe(false);
   });
 
-  it("shows the Final post with the Review and no buttons", async () => {
+  const FINAL_POST = { title_id: "title-1", kind: "final_post", answer: null, requested_at: "2026-12-08T12:00:00Z" };
+  const COPY = { chapter_title: "Pride and Prejudice in half an hour", description: "What the episode covers." };
+
+  it("shows the Final post: the audio, the Episode title, the Episode description, the Review and the buttons (E01-REQ-10)", async () => {
     const { db } = fakeDb({
-      approvals: { data: { title_id: "title-1", kind: "final_post", answer: null, requested_at: "2026-12-08T12:00:00Z" } },
+      approvals: { data: FINAL_POST },
       titles: { data: { ...TITLE, status: "post_pending", review_text: "A warm review." } },
-      chapters: { data: EPISODE },
+      chapters: { data: { ...EPISODE, ...COPY } },
     });
 
     expect(await loadReviewAudio(db, APPROVAL_ID)).toMatchObject({
-      kind: "final_post", reviewText: "A warm review.", canAnswer: false,
+      kind: "final_post",
+      audioUrl: "https://signed.example.test/audio/final/1342/episode.mp3",
+      episodeTitle: "Pride and Prejudice in half an hour",
+      episodeDescription: "What the episode covers.",
+      reviewText: "A warm review.",
+      canAnswer: true,
     });
+  });
+
+  it("hides the Final post buttons once it is answered or the Book has moved on", async () => {
+    const answered = fakeDb({
+      approvals: { data: { ...FINAL_POST, answer: "approved", answered_at: "2026-12-08T13:00:00Z" } },
+      titles: { data: { ...TITLE, status: "post_pending" } },
+      chapters: { data: { ...EPISODE, ...COPY } },
+    });
+    const movedOn = fakeDb({
+      approvals: { data: FINAL_POST },
+      titles: { data: { ...TITLE, status: "published" } },
+      chapters: { data: { ...EPISODE, ...COPY } },
+    });
+
+    expect((await loadReviewAudio(answered.db, APPROVAL_ID))!.canAnswer).toBe(false);
+    expect((await loadReviewAudio(movedOn.db, APPROVAL_ID))!.canAnswer).toBe(false);
   });
 });

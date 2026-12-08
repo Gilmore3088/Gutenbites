@@ -1,3 +1,4 @@
+import type { Chapter, Title } from "../../../lib/supabase";
 import { WORKER_STATES } from "../states";
 import type {
   Approval, ApprovalAnswer, ApprovalKind, Book, BookPatch, CostEntry, Episode, FeedMusic, Storage, Store,
@@ -54,6 +55,9 @@ export class MemoryStore implements Store {
       scriptTargetWords: null,
       regenCount: 0,
       rejectCount: 0,
+      postRejectCount: 0,
+      neededManualFix: null,
+      publishedAt: null,
       retryCount: 0,
       errorMsg: null,
       totalCostUsd: 0,
@@ -94,8 +98,9 @@ export class MemoryStore implements Store {
     let episode = this.episodes.find((e) => e.titleId === titleId);
     if (!episode) {
       episode = {
-        titleId, title: "", wordCount: 0, audioRawKey: null, audioFinalKey: null,
-        durationSecs: null, fileSizeBytes: null, ttsCharCount: null, status: "pending",
+        titleId, title: "", description: null, wordCount: 0, audioRawKey: null, audioFinalKey: null,
+        durationSecs: null, fileSizeBytes: null, ttsCharCount: null, audioUrl: null, publishedAt: null,
+        status: "pending",
       };
       this.episodes.push(episode);
     }
@@ -179,6 +184,35 @@ export class MemoryStore implements Store {
   async countEvents(titleId: string, type: string): Promise<number> {
     return this.events.filter((e) => e.titleId === titleId && e.type === type).length;
   }
+
+  /** The Book as its `titles` row, the way the public Feed and book page read it. */
+  titleRow(id: string): Title {
+    const book = this.find(id);
+    const createdAt = this.clock().toISOString();
+    const privateColumns = { script_text: book.scriptText, total_cost_usd: book.totalCostUsd };
+    return {
+      id: book.id, gutenberg_id: book.gutenbergId, title: book.title, author: book.author, language: "en",
+      feed_slug: book.feedSlug, status: book.status as Title["status"], priority_score: 0,
+      raw_r2_key: book.rawKey, clean_r2_key: book.cleanKey, intro_text: null, cover_art_url: null,
+      seo_description: null, error_msg: book.errorMsg, retry_count: book.retryCount,
+      published_at: book.publishedAt, created_at: createdAt, updated_at: createdAt,
+      persona_slugs: book.personaSlugs, review_text: book.reviewText,
+      // Private columns ride along, as in the real table, so tests can prove the public views drop them.
+      ...privateColumns,
+    };
+  }
+
+  /** The Book's Episode as its single `chapters` row (AD-4). */
+  chapterRows(id: string): Chapter[] {
+    return this.episodes.filter((e) => e.titleId === id).map((e) => ({
+      id: `chapter-${e.titleId}`, title_id: e.titleId, chapter_num: 1, chapter_title: e.title,
+      description: e.description, word_count: e.wordCount, text_r2_key: null,
+      audio_raw_r2_key: e.audioRawKey, audio_final_r2_key: e.audioFinalKey, audio_url: e.audioUrl,
+      duration_secs: e.durationSecs, file_size_bytes: e.fileSizeBytes, status: e.status,
+      tts_char_count: e.ttsCharCount, pronunciation_hints: [], published_at: e.publishedAt,
+      created_at: this.clock().toISOString(),
+    }));
+  }
 }
 
 export class MemoryStorage implements Storage {
@@ -205,5 +239,9 @@ export class MemoryStorage implements Storage {
   async tryDownloadText(key: string): Promise<string | null> {
     const file = this.files.get(key);
     return file ? file.toString("utf8") : null;
+  }
+
+  publicUrl(key: string): string {
+    return `https://storage.example.test/${key}`;
   }
 }

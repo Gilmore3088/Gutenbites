@@ -1,4 +1,4 @@
-import type { Book, Deps, EmailMessage, Persona } from "./types";
+import type { Approval, Book, Deps, EmailMessage, Episode, Persona } from "./types";
 
 const SECONDS_PER_MINUTE = 60;
 
@@ -61,36 +61,71 @@ export function audioReady(
   );
 }
 
-export function audioReminder(deps: Deps, book: Book, approvalId: string, daysWaiting: number): EmailMessage {
+const REMINDER_WORDING = {
+  audio: { thing: "audio", waiting: "The episode", label: "Listen and answer" },
+  final_post: { thing: "Final post", waiting: "The Final post", label: "Open the Final post and answer" },
+};
+
+/** The one reminder an unanswered approval email gets (E01-REQ-15), for either kind of approval. */
+export function approvalReminder(deps: Deps, book: Book, approval: Approval, daysWaiting: number): EmailMessage {
+  const wording = REMINDER_WORDING[approval.kind];
   return build(
     deps,
-    `Reminder: the audio for ${book.title} is waiting`,
+    `Reminder: the ${wording.thing} for ${book.title} is waiting`,
     [
-      `The episode for "${book.title}" has waited ${daysWaiting} days for your answer.`,
-      "Nothing moves until you approve or reject it. This is the only reminder you will get for this audio.",
+      `${wording.waiting} for "${book.title}" has waited ${daysWaiting} days for your answer.`,
+      `Nothing moves until you approve or reject it. This is the only reminder you will get for this ${wording.thing}.`,
     ],
-    { url: reviewUrl(deps, approvalId), label: "Listen and answer" }
+    { url: reviewUrl(deps, approval.id), label: wording.label }
   );
 }
 
-/** The Final post as story 1 wrote it: the Review in full and a link to the approved audio. */
+function splitParagraphs(text: string | null): string[] {
+  return (text ?? "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+}
+
+/** The Final post: the web copy in full and a link to the approved audio (E01-REQ-10). */
 export function finalPost(
-  deps: Deps, book: Book, persona: Persona, approvalId: string, durationSecs: number, costUsd: number
+  deps: Deps, book: Book, persona: Persona, episode: Episode,
+  details: { approvalId: string; costUsd: number; isReplacement: boolean }
 ): EmailMessage {
-  const minutes = Math.round(durationSecs / SECONDS_PER_MINUTE);
-  const review = (book.reviewText ?? "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  const minutes = Math.round((episode.durationSecs ?? 0) / SECONDS_PER_MINUTE);
+  const opening = details.isReplacement
+    ? `Here is a new Final post for "${book.title}", replacing the one you rejected. The audio is the one you approved`
+    : `You approved the audio for "${book.title}". Here is the Final post`;
   return build(
     deps,
-    `Final post: ${book.title}`,
+    `${details.isReplacement ? "New Final post" : "Final post"}: ${book.title}`,
     [
-      `You approved the audio for "${book.title}". Here is the Final post: the episode (about ${minutes} minutes, hosted by ${persona.name}) and the Review below.`,
+      `${opening}: the episode (about ${minutes} minutes, hosted by ${persona.name}) and its web copy below.`,
+      `Episode title: ${episode.title}`,
+      "Episode description:",
+      ...splitParagraphs(episode.description),
       "The Review:",
-      ...review,
-      `Spent on this Book so far: $${costUsd.toFixed(2)}.`,
-      "Nothing is published yet. The link opens the audio and the Review together.",
+      ...splitParagraphs(book.reviewText),
+      `Spent on this Book so far: $${details.costUsd.toFixed(2)}.`,
+      "Nothing is published yet. The link opens the audio and the web copy with the Approve and Reject buttons. You need to be logged in to the admin area.",
     ],
-    { url: reviewUrl(deps, approvalId), label: "Open the Final post" }
+    { url: reviewUrl(deps, details.approvalId), label: "Open the Final post" }
   );
+}
+
+/** E01-REQ-14: one email with both links once the Episode and the Review are live. */
+export function publishedNotice(
+  deps: Deps, book: Book, episodeTitle: string, episodeUrl: string, reviewUrl: string
+): EmailMessage {
+  const paragraphs = [
+    `"${book.title}" is live. You approved the Final post, so the Episode and the Review are now public.`,
+    `The Episode, "${episodeTitle}", is on the Feed: ${episodeUrl}`,
+    `The Review is on the Book's page: ${reviewUrl}`,
+    "The Feed can take up to 15 minutes to show a new Episode.",
+  ];
+  const message = build(deps, `Published: ${book.title}`, paragraphs);
+  const links = [
+    `<p><a href="${escapeHtml(episodeUrl)}">Open the Feed</a></p>`,
+    `<p><a href="${escapeHtml(reviewUrl)}">Open the Book's page</a></p>`,
+  ].join("");
+  return { ...message, html: message.html.replace(/<\/div>$/, `${links}</div>`) };
 }
 
 export function failureNotice(deps: Deps, book: Book, stateWhenStopped: string, reason: string): EmailMessage {

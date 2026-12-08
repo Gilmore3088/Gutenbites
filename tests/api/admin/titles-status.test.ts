@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validateStatusOverride } from "@/app/api/admin/titles/[id]/status/validate";
+import { engineOverrideRule, validateStatusOverride } from "@/app/api/admin/titles/[id]/status/validate";
 
 describe("validateStatusOverride", () => {
   it("accepts valid pipeline states", () => {
@@ -30,5 +30,21 @@ describe("validateStatusOverride", () => {
     const result = validateStatusOverride("flying");
     expect(result.valid).toBe(false);
     expect(result.error).toBeTruthy();
+  });
+});
+
+describe("engineOverrideRule (INV-2, E01-REQ-24)", () => {
+  it("never lets a hand-made change publish a content-engine Book", () => {
+    const rule = engineOverrideRule(true, "published");
+    expect(rule.allowed).toBe(false);
+    expect(rule.error).toMatch(/approving its Final post/);
+  });
+
+  it("allows other hand-made changes to a content-engine Book and counts them as a manual fix", () => {
+    expect(engineOverrideRule(true, "queued")).toEqual({ allowed: true, error: null, isManualFix: true });
+  });
+
+  it("leaves the older chapter-narration Books as they were", () => {
+    expect(engineOverrideRule(false, "published")).toEqual({ allowed: true, error: null, isManualFix: false });
   });
 });

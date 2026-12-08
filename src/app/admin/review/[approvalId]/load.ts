@@ -4,7 +4,8 @@ import { personaNames } from "@/lib/engine-config";
 
 const SIGNED_URL_SECONDS = 3600;
 const EPISODE_CHAPTER_NUM = 1;
-const AUDIO_WAITING_STATE = "audio_pending";
+/** The state in which each kind of approval waits for the owner's answer. */
+const WAITING_STATE = { audio: "audio_pending", final_post: "post_pending" } as const;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isApprovalId(value: string): boolean {
@@ -25,7 +26,9 @@ export interface ReviewAudio {
   answeredAt: string | null;
   /** True while the Approve and Reject buttons should show. */
   canAnswer: boolean;
-  /** The Review, shown with the Final post only. */
+  /** The web copy, shown with the Final post only (E01-REQ-10). */
+  episodeTitle: string | null;
+  episodeDescription: string | null;
   reviewText: string | null;
 }
 
@@ -50,7 +53,7 @@ export async function loadReviewAudio(db: SupabaseClient, approvalId: string): P
     .maybeSingle();
   const { data: episode } = await db
     .from("chapters")
-    .select("audio_final_r2_key, duration_secs")
+    .select("audio_final_r2_key, duration_secs, chapter_title, description")
     .eq("title_id", approval.title_id)
     .eq("chapter_num", EPISODE_CHAPTER_NUM)
     .maybeSingle();
@@ -77,7 +80,10 @@ export async function loadReviewAudio(db: SupabaseClient, approvalId: string): P
     answer,
     note: approval.reason ?? null,
     answeredAt: approval.answered_at ?? null,
-    canAnswer: isAudio && answer === null && Boolean(approval.requested_at) && title.status === AUDIO_WAITING_STATE,
+    canAnswer: answer === null && Boolean(approval.requested_at)
+      && title.status === WAITING_STATE[approval.kind as keyof typeof WAITING_STATE],
+    episodeTitle: isAudio ? null : episode.chapter_title ?? null,
+    episodeDescription: isAudio ? null : episode.description ?? null,
     reviewText: isAudio ? null : title.review_text ?? null,
   };
 }

@@ -1,0 +1,47 @@
+/* The Review on the public book page: a quiet column of reading text. */
+
+.book-review-section {
+  padding: 1rem var(--gutter) 5rem;
+}
+
+.book-review-inner {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.book-review-about {
+  margin: 0 0 3rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 300;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.book-review-body p {
+  margin: 0 0 1.25rem;
+  font-family: var(--font-body);
+  font-size: 1.125rem;
+  line-height: 1.78;
+  color: var(--ink);
+}
+
+.book-review-body p:first-child::first-letter {
+  float: left;
+  padding: 0.25rem 0.5rem 0 0;
+  font-family: var(--font-display);
+  font-size: 3.25rem;
+  line-height: 0.85;
+  color: var(--gold);
+}
+
+.book-review-note {
+  margin: 2rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}

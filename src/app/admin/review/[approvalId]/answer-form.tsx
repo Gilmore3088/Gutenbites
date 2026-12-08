@@ -6,9 +6,34 @@ import { useRouter } from "next/navigation";
 const MAX_NOTE_CHARS = 500;
 
 type Answer = "approved" | "rejected";
+type Kind = "audio" | "final_post";
 
-/** Approve and Reject for the audio. The server keeps the first answer only. */
-export function AnswerForm({ approvalId }: { approvalId: string }) {
+const WORDING: Record<Kind, {
+  approve: string; reject: string; rejectLabel: string; placeholder: string; rejectHint: string; approveHint: string;
+}> = {
+  audio: {
+    approve: "Approve the audio",
+    reject: "Reject and make a new one",
+    rejectLabel: "Reject the audio",
+    placeholder: "Less plot summary, more on why it still matters.",
+    rejectHint: "A new script and a new narration will be made, using your note. It adds to this Book\u2019s cost.",
+    approveHint: "Your first answer stands. Nothing is published by approving the audio.",
+  },
+  final_post: {
+    approve: "Approve and publish",
+    reject: "Reject and write new copy",
+    rejectLabel: "Reject the Final post",
+    placeholder: "A plainer title; the review should say more about Elizabeth.",
+    rejectHint:
+      "A new title, description and Review will be written, using your note. The audio stays as it is, so no narration is paid for.",
+    approveHint:
+      "Your first answer stands. Approving puts the Episode on the Feed and the Review on the Book\u2019s page.",
+  },
+};
+
+/** Approve and Reject for the audio or the Final post. The server keeps the first answer only. */
+export function AnswerForm({ approvalId, kind = "audio" }: { approvalId: string; kind?: Kind }) {
+  const wording = WORDING[kind];
   const router = useRouter();
   const [isRejecting, setIsRejecting] = useState(false);
   const [note, setNote] = useState("");
@@ -41,7 +66,7 @@ export function AnswerForm({ approvalId }: { approvalId: string }) {
 
   if (isRejecting) {
     return (
-      <section className="review-answer" aria-label="Reject the audio">
+      <section className="review-answer" aria-label={wording.rejectLabel}>
         <label className="review-note-label" htmlFor="reject-note">
           What should change? <span>Optional</span>
         </label>
@@ -52,14 +77,12 @@ export function AnswerForm({ approvalId }: { approvalId: string }) {
           maxLength={MAX_NOTE_CHARS}
           value={note}
           onChange={(event) => setNote(event.target.value)}
-          placeholder="Less plot summary, more on why it still matters."
+          placeholder={wording.placeholder}
         />
-        <p className="review-hint">
-          A new script and a new narration will be made, using your note. It adds to this Book&rsquo;s cost.
-        </p>
+        <p className="review-hint">{wording.rejectHint}</p>
         <div className="review-actions">
           <button type="button" className="admin-btn danger" disabled={isSending} onClick={() => send("rejected")}>
-            {isSending ? "Sending…" : "Reject and make a new one"}
+            {isSending ? "Sending…" : wording.reject}
           </button>
           <button type="button" className="admin-btn" disabled={isSending} onClick={() => setIsRejecting(false)}>
             Back
@@ -74,13 +97,13 @@ export function AnswerForm({ approvalId }: { approvalId: string }) {
     <section className="review-answer" aria-label="Answer">
       <div className="review-actions">
         <button type="button" className="admin-btn primary" disabled={isSending} onClick={() => send("approved")}>
-          {isSending ? "Sending…" : "Approve the audio"}
+          {isSending ? "Sending…" : wording.approve}
         </button>
         <button type="button" className="admin-btn" disabled={isSending} onClick={() => setIsRejecting(true)}>
           Reject
         </button>
       </div>
-      <p className="review-hint">Your first answer stands. Nothing is published by approving the audio.</p>
+      <p className="review-hint">{wording.approveHint}</p>
       {error && <p className="review-error" role="alert">{error}</p>}
     </section>
   );

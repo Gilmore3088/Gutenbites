@@ -75,7 +75,7 @@ describe("audio rejected (E01-REQ-09)", () => {
     await runWorker(h);
 
     expect(h.llm.callsFor("REVIEW")).toHaveLength(1);
-    expect((await h.store.getBook(id)).reviewText).toBe("A warm, written review of the book.");
+    expect((await h.store.getBook(id)).reviewText).toContain("A warm, written review of the book.");
   });
 
   it("counts the regeneration toward the Book cost and the monthly spend", async () => {

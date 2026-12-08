@@ -14,7 +14,8 @@
     "seed": "tsx scripts/seed-feeds.ts",
     "worker": "tsx scripts/run-worker.ts",
     "worker:mock": "tsx scripts/mock-episode-run.ts",
-    "book:start": "tsx scripts/start-book.ts"
+    "book:start": "tsx scripts/start-book.ts",
+    "book:manual-fix": "tsx scripts/mark-manual-fix.ts"
   },
   "keywords": [],
   "author": "",

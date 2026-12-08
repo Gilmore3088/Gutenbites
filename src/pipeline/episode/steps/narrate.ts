@@ -28,7 +28,6 @@ export async function narrateStep(book: Book, deps: Deps): Promise<StepOutcome> 
   const audioRawKey = `audio/raw/${book.gutenbergId}/episode.mp3`;
   await storage.uploadBuffer(audioRawKey, Buffer.concat(audioParts), "audio/mpeg");
   await store.saveEpisode(book.id, {
-    title: book.title,
     wordCount: countWords(lines),
     audioRawKey,
     ttsCharCount: charCount,

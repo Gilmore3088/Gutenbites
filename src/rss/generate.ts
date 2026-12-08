@@ -25,13 +25,21 @@ export function generateRssXml(
     );
 
     for (const chapter of publishedChapters) {
-      const episodeTitle = escapeXml(`${title.title} — ${chapter.chapter_title}`);
+      // A content-engine Episode has its own full title; an older chapter is named after its book.
+      const isEpisode = Boolean(title.persona_slugs) && Boolean(chapter.chapter_title);
+      const episodeTitle = escapeXml(
+        isEpisode ? chapter.chapter_title : `${title.title} — ${chapter.chapter_title}`
+      );
+      const description = chapter.description
+        ? `\n      <description>${escapeXml(chapter.description)}</description>`
+          + `\n      <itunes:summary>${escapeXml(chapter.description)}</itunes:summary>`
+        : "";
       const pubDate = chapter.published_at
         ? toRfc2822(chapter.published_at)
         : toRfc2822(chapter.created_at);
 
       items.push(`    <item>
-      <title>${episodeTitle}</title>
+      <title>${episodeTitle}</title>${description}
       <enclosure url="${escapeXml(chapter.audio_url!)}" length="${chapter.file_size_bytes}" type="audio/mpeg"/>
       <guid isPermaLink="false">${chapter.id}</guid>
       <pubDate>${pubDate}</pubDate>
