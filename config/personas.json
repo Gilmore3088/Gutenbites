@@ -1,5 +1,6 @@
 {
   "defaultPersona": "margo-vale",
+  "defaultPair": ["margo-vale", "dee-marlow"],
   "personas": [
     {
       "slug": "margo-vale",

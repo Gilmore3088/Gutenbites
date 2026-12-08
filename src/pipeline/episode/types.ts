@@ -211,6 +211,8 @@ export interface EngineConfig {
     defaultMonthlyLimitUsd: number;
   };
   defaultPersona: string;
+  /** The two Personas of a two-host Episode when the owner names none. */
+  defaultPair: string[];
   personas: Persona[];
   email: { owner: string; from: string };
   siteUrl: string;

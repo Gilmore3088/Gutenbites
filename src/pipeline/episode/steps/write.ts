@@ -1,11 +1,11 @@
 import { assertUnderBookCeiling, paidCompletion } from "../costs";
-import { personasForBook } from "../personas";
+import { hostNames, personasForBook } from "../personas";
 import {
-  personaSystemPrompt, revisePrompt, scriptPrompt, summaryPrompt, SUMMARY_SYSTEM_PROMPT,
+  revisePrompt, scriptPrompt, scriptSystemPrompt, summaryPrompt, SUMMARY_SYSTEM_PROMPT,
 } from "../prompts";
 import { rejectionFeedback } from "../rejection";
 import { countWords, formatScript, parseScript } from "../script-format";
-import type { Book, Deps, Persona, StepOutcome } from "../types";
+import type { Book, Deps, Persona, ScriptLine, StepOutcome } from "../types";
 import { ensureWebCopy } from "../web-copy";
 
 const STEP = "write";
@@ -52,52 +52,62 @@ async function loadSource(book: Book, deps: Deps): Promise<{ source: string; isD
   return { source: digest, isDigest: true };
 }
 
-async function firstDraft(book: Book, persona: Persona, targetWords: number, deps: Deps): Promise<string> {
+function silentHosts(lines: ScriptLine[], personas: Persona[]): Persona[] {
+  return personas.filter((persona) => !lines.some((line) => line.persona === persona.slug));
+}
+
+async function firstDraft(book: Book, personas: Persona[], targetWords: number, deps: Deps): Promise<string> {
   const { config, storage } = deps;
   const { minWords, maxWords, maxOutputTokens } = config.script;
-  const system = personaSystemPrompt(persona);
+  const system = scriptSystemPrompt(personas);
 
   // After an audio-length regeneration, revise the earlier draft instead of re-reading the Book.
   const earlier = book.regenCount > 0 ? await storage.tryDownloadText(draftKey(book, book.regenCount - 1)) : null;
   if (earlier) {
-    const draftWords = countWords(parseScript(earlier, [persona]));
-    const prompt = revisePrompt({ persona, draft: earlier, draftWords, targetWords, minWords, maxWords });
+    const draftWords = countWords(parseScript(earlier, personas));
+    const prompt = revisePrompt({ personas, draft: earlier, draftWords, targetWords, minWords, maxWords });
     return (await paidCompletion(book, STEP, { model: config.models.script, system, prompt, maxTokens: maxOutputTokens }, deps)).text;
   }
 
   const { source, isDigest } = await loadSource(book, deps);
   const prompt = scriptPrompt({
-    persona, bookTitle: book.title, author: book.author, source, sourceIsDigest: isDigest,
+    personas, bookTitle: book.title, author: book.author, source, sourceIsDigest: isDigest,
     targetWords, minWords, maxWords, rejection: await rejectionFeedback(book, deps),
   });
   return (await paidCompletion(book, STEP, { model: config.models.script, system, prompt, maxTokens: maxOutputTokens }, deps)).text;
 }
 
-/** Writes the script and rewrites it until it is 1,500 to 4,500 words, before any audio is paid for. */
+/**
+ * Writes the script and rewrites it until it is 1,500 to 4,500 words and, for
+ * a two-host Episode, both hosts speak; all before any audio is paid for.
+ */
 async function writeScript(book: Book, personas: Persona[], deps: Deps): Promise<string> {
   const { config } = deps;
   const { minWords, maxWords, maxRewrites, maxOutputTokens } = config.script;
-  const persona = personas[0];
   const targetWords = book.scriptTargetWords ?? config.script.targetWords;
 
-  let draft = await firstDraft(book, persona, targetWords, deps);
+  let draft = await firstDraft(book, personas, targetWords, deps);
   for (let rewrite = 0; ; rewrite++) {
     const lines = parseScript(draft, personas);
     const words = countWords(lines);
-    if (words >= minWords && words <= maxWords) return formatScript(lines, personas);
+    const silent = silentHosts(lines, personas);
+    const rightLength = words >= minWords && words <= maxWords;
+    if (rightLength && silent.length === 0) return formatScript(lines, personas);
     if (rewrite >= maxRewrites) {
-      throw new Error(
-        `The script was ${words} words after ${maxRewrites} rewrites; it must be ${minWords} to ${maxWords}`
-      );
+      throw new Error(rightLength
+        ? `${hostNames(silent)} never speaks in the script after ${maxRewrites} rewrites; both hosts must speak`
+        : `The script was ${words} words after ${maxRewrites} rewrites; it must be ${minWords} to ${maxWords}`);
     }
-    const prompt = revisePrompt({ persona, draft, draftWords: words, targetWords, minWords, maxWords });
+    const prompt = revisePrompt({
+      personas, silentHosts: silent, draft, draftWords: words, targetWords, minWords, maxWords,
+    });
     draft = (await paidCompletion(book, STEP, {
-      model: config.models.script, system: personaSystemPrompt(persona), prompt, maxTokens: maxOutputTokens,
+      model: config.models.script, system: scriptSystemPrompt(personas), prompt, maxTokens: maxOutputTokens,
     }, deps)).text;
   }
 }
 
-/** cleaned -> scripted: one persona-voiced script and the web copy, each saved as soon as it exists. */
+/** cleaned -> scripted: one script, by one host or two in conversation, and the web copy, each saved as soon as it exists. */
 export async function writeStep(book: Book, deps: Deps): Promise<StepOutcome> {
   const { store, config } = deps;
   await assertUnderBookCeiling(book, deps);

@@ -14,11 +14,11 @@ export async function announceStep(book: Book, deps: Deps): Promise<StepOutcome>
   if (approval.requestedAt) return "waiting";
 
   const episode = await store.getEpisode(book.id);
-  const [persona] = personasForBook(book, config);
+  const hosts = personasForBook(book, config);
   const cost = await store.bookCost(book.id);
 
   const isReplacement = book.rejectCount > 0;
-  await email.send(audioReady(deps, book, persona, approval.id, episode?.durationSecs ?? 0, cost, isReplacement));
+  await email.send(audioReady(deps, book, hosts, approval.id, episode?.durationSecs ?? 0, cost, isReplacement));
   await store.markApprovalRequested(approval.id, deps.now());
   await store.logEvent(book.id, "audio_ready_sent", null, null, { approval_id: approval.id });
   return "waiting";

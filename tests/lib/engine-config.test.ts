@@ -11,6 +11,7 @@ describe("loadEngineConfig (AD-6, AD-8)", () => {
       "margo-vale", "felix-okafor", "imogen-hale", "bram-alder", "nell-quince", "dee-marlow",
     ]);
     expect(config.defaultPersona).toBe("margo-vale");
+    expect(config.defaultPair).toEqual(["margo-vale", "dee-marlow"]);
   });
 
   it("lets environment variables override model names and a Persona's voice", () => {

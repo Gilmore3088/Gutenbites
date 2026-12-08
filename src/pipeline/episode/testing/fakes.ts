@@ -38,6 +38,11 @@ export const TEST_PERSONAS: Persona[] = [
     style: "Fast and funny", catchphrase: "Okay, hear me out.",
     bestWith: "Adventure", voice: "voice-felix",
   },
+  {
+    slug: "dee-marlow", name: "Dee Marlow", identity: "A comedian reading the classics for the first time",
+    style: "Honest and funny", catchphrase: "Wait, he did what?",
+    bestWith: "Anything", voice: "voice-dee",
+  },
 ];
 
 export function testConfig(overrides: Partial<EngineConfig> = {}): EngineConfig {
@@ -59,6 +64,7 @@ export function testConfig(overrides: Partial<EngineConfig> = {}): EngineConfig 
     audio: { minSecs: 600, maxSecs: 1800 },
     limits: { maxStepFailures: 3, maxRegenerations: 3, maxRejections: 3, reminderAfterDays: 2, bookCeilingUsd: 5, defaultMonthlyLimitUsd: 25 },
     defaultPersona: "margo-vale",
+    defaultPair: ["margo-vale", "dee-marlow"],
     personas: TEST_PERSONAS.map((p) => ({ ...p })),
     email: { owner: "owner@example.test", from: "GutenBites <sender@example.test>" },
     siteUrl: "https://site.example.test",
@@ -66,18 +72,24 @@ export function testConfig(overrides: Partial<EngineConfig> = {}): EngineConfig 
   };
 }
 
-/** Builds a speaker-marked script with exactly `words` spoken words. */
-export function makeScript(words: number, speaker = "MARGO VALE"): string {
+/** What the second speaker of a fake two-host script says, so tests can tell the hosts' lines apart. */
+export const CO_HOST_WORD = "talk";
+const HOST_WORDS = ["word", CO_HOST_WORD];
+
+/** Builds a speaker-marked script with exactly `words` spoken words; several speakers take turns. */
+export function makeScript(words: number, speaker: string | string[] = "MARGO VALE"): string {
+  const speakers = Array.isArray(speaker) ? speaker : [speaker];
   const lines: string[] = [];
   let remaining = words;
   while (remaining > 0) {
+    const turn = lines.length % speakers.length;
     const sentences: string[] = [];
     for (let s = 0; s < 4 && remaining > 0; s++) {
       const count = Math.min(WORDS_PER_SENTENCE, remaining);
-      sentences.push(`${Array(count).fill("word").join(" ")}.`);
+      sentences.push(`${Array(count).fill(HOST_WORDS[turn] ?? "word").join(" ")}.`);
       remaining -= count;
     }
-    lines.push(`${speaker}: ${sentences.join(" ")}`);
+    lines.push(`${speakers[turn]}: ${sentences.join(" ")}`);
   }
   return lines.join("\n\n");
 }
@@ -87,6 +99,8 @@ export class FakeLlm implements Llm {
   /** Word counts for successive script drafts; the last value repeats. */
   scriptWords: number[] = [3000];
   failNext = 0;
+  /** How many of the next two-host drafts come back with only the first host speaking. */
+  soloDrafts = 0;
 
   private scriptDrafts = 0;
   private webCopies = 0;
@@ -105,7 +119,21 @@ export class FakeLlm implements Llm {
     if (request.prompt.includes("TASK: SUMMARY")) return "A summary of this part of the book.";
     const index = Math.min(this.scriptDrafts, this.scriptWords.length - 1);
     this.scriptDrafts++;
-    return makeScript(this.scriptWords[index]);
+    return makeScript(this.scriptWords[index], this.speakersFor(request));
+  }
+
+  /** The hosts the writer was told about, in the order given; like a real writer, the fake follows them. */
+  private speakersFor(request: LlmRequest): string[] {
+    const hosts = TEST_PERSONAS
+      .filter((p) => request.system.includes(p.name))
+      .sort((a, b) => request.system.indexOf(a.name) - request.system.indexOf(b.name))
+      .map((p) => p.name.toUpperCase());
+    if (hosts.length === 0) return ["MARGO VALE"];
+    if (hosts.length > 1 && this.soloDrafts > 0) {
+      this.soloDrafts--;
+      return [hosts[0]];
+    }
+    return hosts;
   }
 
   /** The first web copy is fixed; each later one (after a rejection) differs from the one before. */

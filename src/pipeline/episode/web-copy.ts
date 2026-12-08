@@ -76,12 +76,13 @@ export async function ensureWebCopy(book: Book, step: string, deps: Deps): Promi
   if (book.reviewText && episode?.description && episode.title) return;
   if (!book.scriptText) throw new Error(`Book ${book.id} has no script to write the web copy from`);
 
-  const [persona] = personasForBook(book, config);
+  // The Review stays in one voice: the first Persona the owner named (decision of 2026-12-08).
+  const [persona, coHost] = personasForBook(book, config);
   const response = await paidCompletion(book, step, {
     model: config.models.review,
     system: personaSystemPrompt(persona),
     prompt: webCopyPrompt({
-      bookTitle: book.title, author: book.author, script: book.scriptText,
+      bookTitle: book.title, author: book.author, script: book.scriptText, coHostName: coHost?.name ?? null,
       rejection: await rejectionFeedback(book, deps),
     }),
     maxTokens: WEB_COPY_MAX_TOKENS,

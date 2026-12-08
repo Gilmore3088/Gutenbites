@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { runWorker } from "../../../src/pipeline/episode/runner";
 import { startBook } from "../../../src/pipeline/episode/start";
 import { makeHarness } from "../../../src/pipeline/episode/testing/fakes";
 
@@ -64,9 +65,58 @@ describe("startBook (E01-REQ-01)", () => {
     expect(h.store.books).toHaveLength(0);
   });
 
-  it("refuses two Personas until two-host episodes are built", async () => {
+  it("refuses three Personas and makes no paid call (E01-REQ-31)", async () => {
     const h = makeHarness();
-    const result = await startBook({ ...INPUT, personaSlugs: ["margo-vale", "felix-okafor"] }, h);
+    const result = await startBook({ ...INPUT, personaSlugs: ["margo-vale", "felix-okafor", "dee-marlow"] }, h);
+
     expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.reason).toMatch(/one or two Personas/i);
+    expect(h.store.books).toHaveLength(0);
+    expect(await runWorker(h)).toEqual([]);
+    expect(h.llm.calls).toHaveLength(0);
+    expect(h.tts.calls).toHaveLength(0);
+    expect(h.store.costs).toHaveLength(0);
+    expect(h.email.sent).toHaveLength(0);
+  });
+});
+
+describe("startBook with two Personas (E01-REQ-31)", () => {
+  it("queues a Book with two Personas, in the order named", async () => {
+    const h = makeHarness();
+    const result = await startBook({ ...INPUT, personaSlugs: ["dee-marlow", "margo-vale"] }, h);
+
+    expect(result.ok).toBe(true);
+    expect((await h.store.findBookByGutenbergId(1342))?.personaSlugs).toEqual(["dee-marlow", "margo-vale"]);
+  });
+
+  it("refuses the same Persona named twice", async () => {
+    const h = makeHarness();
+    const result = await startBook({ ...INPUT, personaSlugs: ["margo-vale", "margo-vale"] }, h);
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.reason).toMatch(/twice/i);
+    expect(h.store.books).toHaveLength(0);
+  });
+
+  it("pairs Margo Vale with Dee Marlow when two hosts are asked for and none is named", async () => {
+    const h = makeHarness();
+    const result = await startBook({ ...INPUT, personaSlugs: [], hosts: 2 }, h);
+
+    expect(result.ok).toBe(true);
+    expect((await h.store.findBookByGutenbergId(1342))?.personaSlugs).toEqual(["margo-vale", "dee-marlow"]);
+  });
+
+  it("still uses the one default Persona when no host count is given", async () => {
+    const h = makeHarness();
+    await startBook({ ...INPUT, personaSlugs: [], hosts: 1 }, h);
+    expect((await h.store.findBookByGutenbergId(1342))?.personaSlugs).toEqual(["margo-vale"]);
+  });
+
+  it("refuses a host count that does not match the Personas named", async () => {
+    const h = makeHarness();
+    expect((await startBook({ ...INPUT, personaSlugs: ["margo-vale"], hosts: 2 }, h)).ok).toBe(false);
+    expect((await startBook({ ...INPUT, personaSlugs: ["margo-vale", "dee-marlow"], hosts: 1 }, h)).ok).toBe(false);
+    expect((await startBook({ ...INPUT, personaSlugs: [], hosts: 3 }, h)).ok).toBe(false);
+    expect(h.store.books).toHaveLength(0);
   });
 });
