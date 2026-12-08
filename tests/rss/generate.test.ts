@@ -113,4 +113,30 @@ describe("generateRssXml", () => {
     expect(xml).toContain("<channel>");
     expect(xml).not.toContain("<item>");
   });
+
+  describe("a content-engine Episode: the single chapter row of its Book (AD-4)", () => {
+    const episodeBook: Title = { ...mockTitle, persona_slugs: ["margo-vale"] };
+    const episode: Chapter = {
+      ...mockChapter, chapter_title: "Pride & Prejudice in half an hour",
+      description: "What the episode covers.\n\nWritten by AI.",
+    };
+    const xml = generateRssXml(mockFeed, [{ title: episodeBook, chapters: [episode] }]);
+
+    it("lists exactly one item with a playable audio link", () => {
+      expect(xml.match(/<item>/g)).toHaveLength(1);
+      expect(xml).toContain(`<enclosure url="${episode.audio_url}" length="5500000" type="audio/mpeg"/>`);
+      expect(xml).toContain("<itunes:episode>1</itunes:episode>");
+    });
+
+    it("uses the Episode title on its own and carries the Episode description", () => {
+      expect(xml).toContain("<title>Pride &amp; Prejudice in half an hour</title>");
+      expect(xml).toContain("<description>What the episode covers.\n\nWritten by AI.</description>");
+      expect(xml).toContain("<itunes:summary>What the episode covers.");
+    });
+
+    it("leaves an older chapter's item without a description", () => {
+      const older = generateRssXml(mockFeed, [{ title: mockTitle, chapters: [mockChapter] }]);
+      expect(older.match(/<description>/g)).toHaveLength(1);
+    });
+  });
 });

@@ -2,7 +2,9 @@ import { isSupabaseConfigured } from "@/lib/config";
 import { getSupabase } from "@/lib/supabase";
 import { AnswerForm } from "./answer-form";
 import { requireOwner } from "./auth";
-import { loadReviewAudio, type ReviewAudio } from "./load";
+import { loadReviewAudio } from "./load";
+import { Verdict } from "./verdict";
+import { WebCopy } from "./web-copy";
 import "./review.css";
 
 export const dynamic = "force-dynamic";
@@ -15,53 +17,6 @@ function Message({ heading, body }: { heading: string; body: string }) {
       <h1 className="admin-section-heading">{heading}</h1>
       <p>{body}</p>
     </div>
-  );
-}
-
-function formatWhen(iso: string | null): string {
-  if (!iso) return "";
-  return new Date(iso).toLocaleString("en-US", { dateStyle: "long", timeStyle: "short", timeZone: "UTC" }) + " UTC";
-}
-
-/** Shows the answer that stands: the first one given (E01-REQ-28). */
-function Verdict({ review }: { review: ReviewAudio }) {
-  if (review.answer === "approved") {
-    return (
-      <section className="review-verdict" aria-label="Your answer">
-        <h2>You approved this audio</h2>
-        <p>{formatWhen(review.answeredAt)}. The Final post comes by email after the next production run.</p>
-      </section>
-    );
-  }
-  if (review.answer === "rejected") {
-    return (
-      <section className="review-verdict rejected" aria-label="Your answer">
-        <h2>You rejected this audio</h2>
-        <p>
-          {formatWhen(review.answeredAt)}. A new script and narration replace it; a new email arrives when it is
-          ready. The player above plays whichever audio is current.
-        </p>
-        {review.note && <blockquote>{review.note}</blockquote>}
-      </section>
-    );
-  }
-  return (
-    <section className="review-verdict rejected" aria-label="Status">
-      <h2>This audio is no longer waiting for an answer</h2>
-      <p>The Book has moved on or was stopped. Use the link in the most recent email.</p>
-    </section>
-  );
-}
-
-function ReviewText({ text }: { text: string }) {
-  const paragraphs = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
-  return (
-    <section className="review-text" aria-label="The Review">
-      <h2>The Review</h2>
-      {paragraphs.map((paragraph, index) => (
-        <p key={index}>{paragraph}</p>
-      ))}
-    </section>
   );
 }
 
@@ -100,13 +55,14 @@ export default async function ReviewAudioPage({ params }: { params: { approvalId
         </div>
       </section>
 
-      {!isFinalPost && (review.canAnswer ? <AnswerForm approvalId={review.approvalId} /> : <Verdict review={review} />)}
-      {isFinalPost && review.reviewText && <ReviewText text={review.reviewText} />}
+      {isFinalPost && <WebCopy review={review} />}
+
+      {review.canAnswer
+        ? <AnswerForm approvalId={review.approvalId} kind={review.kind} />
+        : <Verdict review={review} />}
 
       <p className="qa-card-meta">
-        {isFinalPost
-          ? "Nothing is published yet. Approving the Final post comes in a later release."
-          : "Nothing is published yet."}{" "}
+        {review.answer === "approved" && isFinalPost ? "" : "Nothing is published yet. "}
         The link to this audio stays valid for one hour; reload the page for a fresh one.
       </p>
     </div>

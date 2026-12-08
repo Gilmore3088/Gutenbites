@@ -89,6 +89,7 @@ export class FakeLlm implements Llm {
   failNext = 0;
 
   private scriptDrafts = 0;
+  private webCopies = 0;
 
   async complete(request: LlmRequest): Promise<LlmResponse> {
     this.calls.push(request);
@@ -100,11 +101,28 @@ export class FakeLlm implements Llm {
   }
 
   private reply(request: LlmRequest): string {
-    if (request.prompt.includes("TASK: REVIEW")) return "A warm, written review of the book.";
+    if (request.prompt.includes("TASK: REVIEW")) return this.webCopy();
     if (request.prompt.includes("TASK: SUMMARY")) return "A summary of this part of the book.";
     const index = Math.min(this.scriptDrafts, this.scriptWords.length - 1);
     this.scriptDrafts++;
     return makeScript(this.scriptWords[index]);
+  }
+
+  /** The first web copy is fixed; each later one (after a rejection) differs from the one before. */
+  private webCopy(): string {
+    const take = ++this.webCopies;
+    if (take === 1) {
+      return [
+        "TITLE: Pride and Prejudice in half an hour",
+        "DESCRIPTION: Margo walks through the whole novel, from the first ball to the last letter.",
+        "REVIEW:", "A warm, written review of the book.",
+      ].join("\n");
+    }
+    return [
+      `TITLE: Pride and Prejudice, take ${take}`,
+      `DESCRIPTION: A new description of the episode, take ${take}.`,
+      "REVIEW:", `A different review of the book, take ${take}.`,
+    ].join("\n");
   }
 
   callsFor(task: "SCRIPT" | "REVISE" | "REVIEW" | "SUMMARY"): LlmRequest[] {

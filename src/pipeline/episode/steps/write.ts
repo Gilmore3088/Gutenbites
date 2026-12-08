@@ -1,15 +1,15 @@
 import { assertUnderBookCeiling, paidCompletion } from "../costs";
 import { personasForBook } from "../personas";
 import {
-  personaSystemPrompt, reviewPrompt, revisePrompt, scriptPrompt, summaryPrompt, SUMMARY_SYSTEM_PROMPT,
+  personaSystemPrompt, revisePrompt, scriptPrompt, summaryPrompt, SUMMARY_SYSTEM_PROMPT,
 } from "../prompts";
 import { rejectionFeedback } from "../rejection";
 import { countWords, formatScript, parseScript } from "../script-format";
 import type { Book, Deps, Persona, StepOutcome } from "../types";
+import { ensureWebCopy } from "../web-copy";
 
 const STEP = "write";
 const SUMMARY_MAX_TOKENS = 1500;
-const REVIEW_MAX_TOKENS = 2000;
 
 export function draftKey(book: Book, regenCount: number): string {
   return `scripts/${book.gutenbergId}/draft-${regenCount}.txt`;
@@ -97,7 +97,7 @@ async function writeScript(book: Book, personas: Persona[], deps: Deps): Promise
   }
 }
 
-/** cleaned -> scripted: one persona-voiced script and one Review, each saved as soon as it exists. */
+/** cleaned -> scripted: one persona-voiced script and the web copy, each saved as soon as it exists. */
 export async function writeStep(book: Book, deps: Deps): Promise<StepOutcome> {
   const { store, config } = deps;
   await assertUnderBookCeiling(book, deps);
@@ -109,17 +109,8 @@ export async function writeStep(book: Book, deps: Deps): Promise<StepOutcome> {
     await store.updateBook(book.id, { scriptText });
   }
 
-  if (!book.reviewText) {
-    const response = await paidCompletion(book, STEP, {
-      model: config.models.review,
-      system: personaSystemPrompt(personas[0]),
-      prompt: reviewPrompt(book.title, book.author, scriptText),
-      maxTokens: REVIEW_MAX_TOKENS,
-    }, deps);
-    const reviewText = response.text.trim();
-    if (reviewText === "") throw new Error("The Review came back empty");
-    await store.updateBook(book.id, { reviewText });
-  }
+  // The web copy (Episode title, Episode description, Review) is written here, before any audio is paid for.
+  await ensureWebCopy({ ...book, scriptText }, STEP, deps);
 
   await store.transition(book.id, "cleaned", "scripted");
   return "advanced";

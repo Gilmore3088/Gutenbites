@@ -1,6 +1,6 @@
 import type { Approval, ApprovalAnswer, Deps } from "./types";
 
-const WAITING_STATE: Record<string, string> = { audio: "audio_pending" };
+const WAITING_STATE: Record<string, string> = { audio: "audio_pending", final_post: "post_pending" };
 const MAX_NOTE_CHARS = 500;
 const MS_PER_SECOND = 1000;
 

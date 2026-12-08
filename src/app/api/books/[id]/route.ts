@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabase } from "@/lib/supabase";
 import { isSupabaseConfigured } from "@/lib/config";
+import { publicBookView } from "@/lib/public-view";
+import { getSupabase } from "@/lib/supabase";
+import type { Chapter, Title } from "@/lib/supabase";
 
 export async function GET(
   _request: NextRequest,
@@ -35,9 +37,7 @@ export async function GET(
 
   const { data: chapters } = await supabase
     .from("chapters")
-    .select(
-      "id, chapter_num, chapter_title, word_count, audio_url, duration_secs, published_at"
-    )
+    .select("*")
     .eq("title_id", title.id)
     .eq("status", "published")
     .order("chapter_num");
@@ -48,11 +48,10 @@ export async function GET(
     .eq("slug", title.feed_slug)
     .single();
 
-  return NextResponse.json({
-    book: {
-      ...title,
-      feed_name: feed?.name ?? title.feed_slug,
-    },
-    chapters: chapters ?? [],
-  });
+  // The publish gate (INV-2): only published rows and only public fields leave the server.
+  const view = publicBookView(title as Title, (chapters ?? []) as Chapter[], feed?.name ?? title.feed_slug);
+  if (!view) {
+    return NextResponse.json({ error: "Book not found" }, { status: 404 });
+  }
+  return NextResponse.json(view);
 }

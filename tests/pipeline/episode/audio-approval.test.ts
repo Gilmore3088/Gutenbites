@@ -22,7 +22,7 @@ describe("audio approved (E01-REQ-08)", () => {
     expect(result.status).toBe("recorded");
 
     const [run] = await runWorker(h);
-    expect(run.steps).toEqual(["await_audio", "post"]);
+    expect(run.steps).toEqual(["await_audio", "post", "await_post"]);
     expect((await h.store.getBook(id)).status).toBe("post_pending");
 
     const finalPost = h.email.sent.find((m) => FINAL_POST.test(m.subject))!;

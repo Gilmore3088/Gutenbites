@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
+import { BookReview } from "./book-review";
 
 interface Chapter {
   id: string;
   chapter_num: number;
   chapter_title: string;
+  description: string | null;
   word_count: number;
   audio_url: string | null;
   duration_secs: number | null;
@@ -22,6 +24,8 @@ interface Book {
   feed_name: string;
   intro_text: string | null;
   published_at: string | null;
+  review_text: string | null;
+  is_episode: boolean;
 }
 
 const SPEEDS = [1, 1.25, 1.5, 2] as const;
@@ -292,7 +296,7 @@ export default function BookPage() {
               <div className="book-meta-row">
                 <div className="book-meta-item">
                   <span className="book-meta-value">{chapters.length}</span>
-                  <span className="book-meta-label">Chapters</span>
+                  <span className="book-meta-label">{book.is_episode ? "Episode" : "Chapters"}</span>
                 </div>
                 <div className="book-meta-item">
                   <span className="book-meta-value">
@@ -327,7 +331,7 @@ export default function BookPage() {
         {/* CHAPTER LIST */}
         <section className="chapter-list-section">
           <div className="chapter-list-inner">
-            <h2 className="chapter-list-heading">Chapters</h2>
+            <h2 className="chapter-list-heading">{book.is_episode ? "The Episode" : "Chapters"}</h2>
 
             {chapters.length === 0 ? (
               <div className="book-empty-state">
@@ -367,6 +371,10 @@ export default function BookPage() {
             )}
           </div>
         </section>
+
+        {book.review_text && (
+          <BookReview review={book.review_text} episodeDescription={chapters[0]?.description ?? null} />
+        )}
       </main>
 
       {/* AUDIO PLAYER */}

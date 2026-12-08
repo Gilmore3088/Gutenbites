@@ -41,6 +41,10 @@ export interface Title {
   published_at: string | null;
   created_at: string;
   updated_at: string;
+  /** Content-engine Books only: the host Personas. Null or absent on the older chapter path. */
+  persona_slugs?: string[] | null;
+  /** Content-engine Books only: the Review, public once the Book is published. */
+  review_text?: string | null;
 }
 
 export interface Chapter {
@@ -48,6 +52,8 @@ export interface Chapter {
   title_id: string;
   chapter_num: number;
   chapter_title: string;
+  /** Content-engine Episodes only: the Episode description. */
+  description?: string | null;
   word_count: number;
   text_r2_key: string | null;
   audio_raw_r2_key: string | null;

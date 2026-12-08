@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabase, verifyAdmin, logPipelineEvent } from "@/lib/supabase";
 import { isSupabaseConfigured } from "@/lib/config";
-import { validateStatusOverride } from "./validate";
+import { engineOverrideRule, validateStatusOverride } from "./validate";
 
 export async function PUT(
   request: NextRequest,
@@ -39,7 +39,7 @@ export async function PUT(
 
   const { data: current, error: fetchError } = await supabase
     .from("titles")
-    .select("id, status")
+    .select("id, status, persona_slugs")
     .eq("id", id)
     .single();
 
@@ -48,6 +48,12 @@ export async function PUT(
   }
 
   const previousStatus = current.status;
+
+  // A content-engine Book is published only by approving its Final post (INV-2).
+  const rule = engineOverrideRule(Array.isArray(current.persona_slugs), body.status);
+  if (!rule.allowed) {
+    return NextResponse.json({ error: rule.error }, { status: 409 });
+  }
 
   const { error: updateError } = await supabase
     .from("titles")
@@ -61,6 +67,16 @@ export async function PUT(
   await logPipelineEvent(id, "admin_override", previousStatus, body.status, {
     admin_user_id: auth.userId,
   });
+
+  // E01-REQ-24: a state changed by hand is a manual fix, kept in the pipeline log.
+  if (rule.isManualFix) {
+    await logPipelineEvent(id, "manual_fix", previousStatus, body.status, {
+      what: `State changed by hand from ${previousStatus} to ${body.status}`,
+    });
+    if (previousStatus === "published") {
+      await supabase.from("titles").update({ needed_manual_fix: true }).eq("id", id);
+    }
+  }
 
   return NextResponse.json({
     id,

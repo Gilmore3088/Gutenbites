@@ -1,5 +1,7 @@
 import { askClaude } from "../../../lib/claude";
-import { downloadBufferFromR2, downloadFromR2, uploadBufferToR2, uploadToR2 } from "../../../lib/r2";
+import {
+  downloadBufferFromR2, downloadFromR2, getPublicUrl, uploadBufferToR2, uploadToR2,
+} from "../../../lib/r2";
 import { synthesizeWithVoice } from "../../../lib/tts";
 import type { EngineConfig, Gutenberg, Llm, Storage, Tts } from "../types";
 
@@ -25,6 +27,7 @@ export const supabaseStorage: Storage = {
   uploadBuffer: (key, body, contentType) => uploadBufferToR2(key, body, contentType),
   downloadText: (key) => downloadFromR2(key),
   downloadBuffer: (key) => downloadBufferFromR2(key),
+  publicUrl: (key) => getPublicUrl(key),
   async tryDownloadText(key) {
     try {
       return await downloadFromR2(key);
