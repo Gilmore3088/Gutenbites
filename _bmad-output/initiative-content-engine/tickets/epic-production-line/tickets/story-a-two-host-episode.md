@@ -8,7 +8,7 @@ okrs: []
 invariants: []
 context: [_bmad-output/initiative-content-engine/tickets/epic-production-line/arch-epic-production-line/arch-epic-production-line.md, _bmad-output/initiative-content-engine/tickets/epic-production-line/prd-epic-production-line/prd-epic-production-line.md, _bmad-output/initiative-content-engine/prd-content-engine/cast.md]
 after: [3]
-refined: false
+refined: true
 hitl: false
 risk: low
 ---
@@ -49,9 +49,10 @@ Verify: The owner names one Book with two Personas and receives an audio in whic
 
 ## Notes
 
-- This story waits for Story 3 to merge. Both stories change the writing step.
+- Decision (2026-12-08): the owner approved this story as written.
+- Stories 1 to 3 are merged to main (pull requests 1, 3 and 4).
 - Person step: the owner picks a narration voice for the second Persona from samples.
-- [ASSUMPTION: The first two-host Episode pairs Margo Vale with Dee Marlow unless the owner names another pair.]
-- [ASSUMPTION: An Episode has one or two Personas. The engine refuses three or more.]
-- [ASSUMPTION: The Review stays in one voice, that of the first Persona the owner names.]
-- [ASSUMPTION: The owner may name any two Personas. The cast's three suggested pairs are advice, not a rule.]
+- Decision (2026-12-08): the first two-host Episode pairs Margo Vale with Dee Marlow unless the owner names another pair.
+- Decision (2026-12-08): an Episode has one or two Personas. The engine refuses three or more.
+- Decision (2026-12-08): the Review stays in one voice, that of the first Persona the owner names.
+- Decision (2026-12-08): the owner may name any two Personas. The cast's three suggested pairs are advice, not a rule.
