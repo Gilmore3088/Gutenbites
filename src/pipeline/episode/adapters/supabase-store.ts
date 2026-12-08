@@ -11,12 +11,14 @@ const BOOK_COLUMNS: Record<string, string> = {
   title: "title", author: "author", language: "language", feedSlug: "feed_slug", status: "status",
   personaSlugs: "persona_slugs", rawKey: "raw_r2_key", cleanKey: "clean_r2_key",
   scriptText: "script_text", reviewText: "review_text", scriptTargetWords: "script_target_words",
-  regenCount: "regen_count", rejectCount: "audio_reject_count", retryCount: "retry_count", errorMsg: "error_msg",
-  totalCostUsd: "total_cost_usd",
+  regenCount: "regen_count", rejectCount: "audio_reject_count", postRejectCount: "post_reject_count",
+  neededManualFix: "needed_manual_fix", publishedAt: "published_at",
+  retryCount: "retry_count", errorMsg: "error_msg", totalCostUsd: "total_cost_usd",
 };
 
 const EPISODE_COLUMNS: Record<string, string> = {
-  title: "chapter_title", wordCount: "word_count", audioRawKey: "audio_raw_r2_key",
+  title: "chapter_title", description: "description", wordCount: "word_count", audioRawKey: "audio_raw_r2_key",
+  audioUrl: "audio_url", publishedAt: "published_at",
   audioFinalKey: "audio_final_r2_key", durationSecs: "duration_secs",
   fileSizeBytes: "file_size_bytes", ttsCharCount: "tts_char_count", status: "status",
 };
@@ -47,6 +49,9 @@ function toBook(row: Row): Book {
     scriptTargetWords: (row.script_target_words as number | null) ?? null,
     regenCount: (row.regen_count as number | null) ?? 0,
     rejectCount: (row.audio_reject_count as number | null) ?? 0,
+    postRejectCount: (row.post_reject_count as number | null) ?? 0,
+    neededManualFix: (row.needed_manual_fix as boolean | null) ?? null,
+    publishedAt: (row.published_at as string | null) ?? null,
     retryCount: (row.retry_count as number | null) ?? 0,
     errorMsg: (row.error_msg as string | null) ?? null,
     totalCostUsd: Number(row.total_cost_usd ?? 0),
@@ -152,12 +157,15 @@ export class SupabaseStore implements Store {
     return {
       titleId,
       title: data.chapter_title ?? "",
+      description: data.description ?? null,
       wordCount: data.word_count ?? 0,
       audioRawKey: data.audio_raw_r2_key ?? null,
       audioFinalKey: data.audio_final_r2_key ?? null,
       durationSecs: data.duration_secs ?? null,
       fileSizeBytes: data.file_size_bytes ?? null,
       ttsCharCount: data.tts_char_count ?? null,
+      audioUrl: data.audio_url ?? null,
+      publishedAt: data.published_at ?? null,
       status: data.status,
     };
   }

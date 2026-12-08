@@ -1,6 +1,7 @@
 import { failureNotice } from "./emails";
 import { STEP_FOR_STATE, STOPPED_STATE } from "./states";
 import { awaitAudioStep } from "./steps/await-audio";
+import { awaitPostStep } from "./steps/await-post";
 import { cleanStep } from "./steps/clean";
 import { finishStep } from "./steps/finish";
 import { ingestStep } from "./steps/ingest";
@@ -18,6 +19,7 @@ const STEPS: Record<string, Step> = {
   finish: finishStep,
   await_audio: awaitAudioStep,
   post: postStep,
+  await_post: awaitPostStep,
 };
 
 export interface BookRunResult {

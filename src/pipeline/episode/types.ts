@@ -37,6 +37,11 @@ export interface Book {
   regenCount: number;
   /** Times the owner has rejected this Book's audio since it was last named. */
   rejectCount: number;
+  /** Times the owner has rejected this Book's Final post since it was last named. */
+  postRejectCount: number;
+  /** Whether someone changed this Book's text, audio or state by hand; null until recorded. */
+  neededManualFix: boolean | null;
+  publishedAt: string | null;
   retryCount: number;
   errorMsg: string | null;
   totalCostUsd: number;
@@ -46,13 +51,19 @@ export type BookPatch = Partial<Omit<Book, "id" | "gutenbergId">> & { language?:
 
 export interface Episode {
   titleId: string;
+  /** The Episode title, part of the web copy. */
   title: string;
+  /** The Episode description, part of the web copy; null until it is written. */
+  description: string | null;
   wordCount: number;
   audioRawKey: string | null;
   audioFinalKey: string | null;
   durationSecs: number | null;
   fileSizeBytes: number | null;
   ttsCharCount: number | null;
+  /** The public address of the audio; null until the Episode is published. */
+  audioUrl: string | null;
+  publishedAt: string | null;
   status: string;
 }
 
@@ -120,6 +131,8 @@ export interface Storage {
   downloadBuffer(key: string): Promise<Buffer>;
   /** Returns null when the file does not exist. */
   tryDownloadText(key: string): Promise<string | null>;
+  /** The address listeners use for a published file. */
+  publicUrl(key: string): string;
 }
 
 export interface LlmRequest {

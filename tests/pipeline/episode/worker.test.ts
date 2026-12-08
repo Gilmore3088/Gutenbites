@@ -55,7 +55,7 @@ describe("production worker: one Book end to end", () => {
     await runWorker(h);
 
     const book = await h.store.getBook(id);
-    expect(book.reviewText).toBe("A warm, written review of the book.");
+    expect(book.reviewText).toContain("A warm, written review of the book.");
     expect(h.llm.callsFor("REVIEW")).toHaveLength(1);
     expect(book.scriptText).toMatch(/^MARGO VALE: /);
     expect(h.llm.callsFor("SCRIPT")[0].system).toContain("Margo Vale");

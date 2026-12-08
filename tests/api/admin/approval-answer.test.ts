@@ -131,4 +131,38 @@ describe("approval answer route", () => {
     expect((await post({ answer: "approved" })).status).toBe(409);
     expect(h.store.approvals[0].answer).toBeNull();
   });
+
+  describe("Final post answers", () => {
+    const POST_ID = "22222222-3333-4444-5555-666666666666";
+    beforeEach(async () => {
+      await post({ answer: "approved" });
+      await runWorker(h);
+      h.store.approvals.find((a) => a.kind === "final_post")!.id = POST_ID;
+    });
+
+    it("ignores a Final post answer from anyone who is not the logged-in owner (E01-REQ-26)", async () => {
+      mocks.auth = { valid: false, userId: null, error: "Missing authorization" };
+
+      expect((await post({ answer: "approved" }, POST_ID)).status).toBe(401);
+      await runWorker(h);
+      expect((await h.store.getBook(bookId)).status).toBe("post_pending");
+    });
+
+    it("records the owner's approval of the Final post, and the worker then publishes", async () => {
+      const response = await post({ answer: "approved" }, POST_ID);
+      expect(await response.json()).toMatchObject({ status: "recorded", answer: "approved" });
+      expect((await h.store.getBook(bookId)).status).toBe("post_pending");
+
+      await runWorker(h);
+      expect((await h.store.getBook(bookId)).status).toBe("published");
+    });
+
+    it("records a rejection of the Final post with its note", async () => {
+      await post({ answer: "rejected", note: " Plainer title. " }, POST_ID);
+
+      expect(h.store.approvals.find((a) => a.id === POST_ID)).toMatchObject({
+        answer: "rejected", reason: "Plainer title.",
+      });
+    });
+  });
 });

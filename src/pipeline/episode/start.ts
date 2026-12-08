@@ -55,7 +55,7 @@ export async function startBook(
 
   await store.updateBook(existing.id, {
     status: "queued", feedSlug: input.feedSlug, personaSlugs,
-    retryCount: 0, errorMsg: null, regenCount: 0, rejectCount: 0,
+    retryCount: 0, errorMsg: null, regenCount: 0, rejectCount: 0, postRejectCount: 0,
     scriptText: null, reviewText: null, scriptTargetWords: null,
   });
   await store.logEvent(existing.id, "book_named", STOPPED_STATE, "queued", { persona_slugs: personaSlugs });

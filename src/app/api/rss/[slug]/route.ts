@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { publishedFeedEntries } from "@/lib/public-view";
 import { getSupabase } from "@/lib/supabase";
 import type { Feed, Title, Chapter } from "@/lib/supabase";
 import { generateRssXml } from "@/rss/generate";
@@ -33,7 +34,7 @@ export async function GET(
     return NextResponse.json({ error: "Failed to fetch titles" }, { status: 500 });
   }
 
-  const titlesWithChapters: Array<{ title: Title; chapters: Chapter[] }> = [];
+  const allChapters: Chapter[] = [];
 
   for (const title of titles as Title[]) {
     const { data: chapters, error: chaptersError } = await supabase
@@ -43,12 +44,11 @@ export async function GET(
       .eq("status", "published")
       .order("chapter_num", { ascending: true });
 
-    if (!chaptersError && chapters) {
-      titlesWithChapters.push({ title, chapters: chapters as Chapter[] });
-    }
+    if (!chaptersError && chapters) allChapters.push(...(chapters as Chapter[]));
   }
 
-  const xml = generateRssXml(feed as Feed, titlesWithChapters);
+  // The publish gate (INV-2) is applied to the rows again, whatever the queries returned.
+  const xml = generateRssXml(feed as Feed, publishedFeedEntries(titles as Title[], allChapters));
 
   return new NextResponse(xml, {
     status: 200,

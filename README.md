@@ -60,12 +60,17 @@ Repository **secrets**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_
 Repository **variables**: `SITE_URL`, `PERSONA_VOICE_MARGO_VALE` (one per persona you use), and
 optionally `TTS_PROVIDER`, `EMAIL_FROM`, `STORAGE_BUCKET`.
 
-Before the first run, apply `supabase/migrations/002_content_engine.sql` to the database.
+Before the first run, apply `supabase/migrations/002_content_engine.sql`, `003_audio_approval.sql` and
+`004_final_post.sql` to the database, in that order.
+
+Nothing is public until the owner approves the Final post: the Feed and the book page show only
+published Books. The storage bucket must be public for listeners to play a published Episode.
 
 ```bash
 npm run worker:mock                                   # one book end to end, no accounts or cost (needs ffmpeg)
 npm run book:start -- --book 1342 --feed classics     # name a book (default persona: margo-vale)
 npm run worker                                        # run the worker once against real services
+npm run book:manual-fix -- --book 1342 --what "..."    # note that a Book was changed by hand
 ```
 
 Model names, prices and limits live in `config/engine.json`; they are not written into code.
