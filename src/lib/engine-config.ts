@@ -71,6 +71,7 @@ export function loadEngineConfig(env: Env = process.env): EngineConfig {
     audio: { ...engineJson.audio },
     limits: { ...engineJson.limits },
     defaultPersona: defaultPersonaSlug(env),
+    defaultPair: [...personasJson.defaultPair],
     personas,
     email: {
       owner: requireEnv(env, "OWNER_EMAIL"),

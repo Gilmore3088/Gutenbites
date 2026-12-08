@@ -1,4 +1,4 @@
-import { findPersona } from "./personas";
+import { MAX_HOSTS, findPersona, hostListProblem } from "./personas";
 import { PUBLISHED_STATE, STOPPED_STATE } from "./states";
 import type { Book, Deps } from "./types";
 
@@ -6,29 +6,43 @@ export interface StartBookInput {
   gutenbergId: number;
   feedSlug: string;
   personaSlugs: string[];
+  /** How many hosts the owner asked for; only needed to get the default pair without naming it. */
+  hosts?: number;
 }
 
 export type StartBookResult = { ok: true; book: Book } | { ok: false; reason: string };
-
-const MAX_PERSONAS = 1; // Two-host episodes are story 4.
 
 function refuse(reason: string): StartBookResult {
   return { ok: false, reason };
 }
 
-/** E01-REQ-01: the owner names a Book, its Feed and its Persona; the Book joins the queue. */
+/** The Personas named, or the default one (or the default pair when two hosts are asked for). */
+function chooseHosts(input: StartBookInput, config: Deps["config"]): string[] | string {
+  const { personaSlugs: named, hosts } = input;
+  if (hosts !== undefined && (!Number.isInteger(hosts) || hosts < 1 || hosts > MAX_HOSTS)) {
+    return "An Episode has one or two Personas";
+  }
+  if (named.length === 0) return hosts === MAX_HOSTS ? [...config.defaultPair] : [config.defaultPersona];
+  if (hosts !== undefined && hosts !== named.length) {
+    return `${hosts} host(s) were asked for but ${named.length} Persona(s) were named`;
+  }
+  return named;
+}
+
+/** E01-REQ-01, E01-REQ-31: the owner names a Book, its Feed and one or two Personas; the Book joins the queue. */
 export async function startBook(
   input: StartBookInput, deps: Pick<Deps, "store" | "config">
 ): Promise<StartBookResult> {
   const { store, config } = deps;
-  const personaSlugs = input.personaSlugs.length > 0 ? input.personaSlugs : [config.defaultPersona];
+  const chosen = chooseHosts(input, config);
+  if (typeof chosen === "string") return refuse(chosen);
+  const personaSlugs = chosen;
 
   if (!Number.isInteger(input.gutenbergId) || input.gutenbergId <= 0) {
     return refuse("The Book id must be a positive Project Gutenberg number");
   }
-  if (personaSlugs.length > MAX_PERSONAS) {
-    return refuse("Only one Persona per Episode is supported so far");
-  }
+  const problem = hostListProblem(personaSlugs);
+  if (problem) return refuse(problem);
   for (const slug of personaSlugs) {
     if (!findPersona(config, slug)) {
       const known = config.personas.map((p) => p.slug).join(", ");
@@ -41,7 +55,7 @@ export async function startBook(
 
   const existing = await store.findBookByGutenbergId(input.gutenbergId);
   if (!existing) {
-    const book = await store.createBook({ ...input, personaSlugs });
+    const book = await store.createBook({ gutenbergId: input.gutenbergId, feedSlug: input.feedSlug, personaSlugs });
     await store.logEvent(book.id, "book_named", null, "queued", { persona_slugs: personaSlugs });
     return { ok: true, book };
   }

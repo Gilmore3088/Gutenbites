@@ -32,8 +32,8 @@ export async function postStep(book: Book, deps: Deps): Promise<StepOutcome> {
   const approval = isOpen ? latest : await store.createApproval(book.id, POST_KIND, (latest?.attempt ?? 0) + 1);
 
   if (!approval.requestedAt) {
-    const [persona] = personasForBook(book, config);
-    await email.send(finalPost(deps, current, persona, episode, {
+    const hosts = personasForBook(book, config);
+    await email.send(finalPost(deps, current, hosts, episode, {
       approvalId: approval.id,
       costUsd: await store.bookCost(book.id),
       isReplacement: book.postRejectCount > 0,

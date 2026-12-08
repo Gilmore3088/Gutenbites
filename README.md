@@ -69,6 +69,9 @@ published Books. The storage bucket must be public for listeners to play a publi
 ```bash
 npm run worker:mock                                   # one book end to end, no accounts or cost (needs ffmpeg)
 npm run book:start -- --book 1342 --feed classics     # name a book (default persona: margo-vale)
+npm run book:start -- --book 1342 --feed classics --persona margo-vale --persona dee-marlow   # two hosts in conversation
+npm run book:start -- --book 1342 --feed classics --hosts 2                                   # two hosts, default pair
+npm run worker:mock:duo                               # a two-host episode up to "audio pending", no accounts or cost
 npm run worker                                        # run the worker once against real services
 npm run book:manual-fix -- --book 1342 --what "..."    # note that a Book was changed by hand
 ```

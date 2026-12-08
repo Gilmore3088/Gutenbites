@@ -1,3 +1,4 @@
+import { hostNames } from "./personas";
 import type { Approval, Book, Deps, EmailMessage, Episode, Persona } from "./types";
 
 const SECONDS_PER_MINUTE = 60;
@@ -33,16 +34,16 @@ function reviewUrl(deps: Deps, approvalId: string): string {
   return `${deps.config.siteUrl}/admin/review/${approvalId}`;
 }
 
-export function startNotice(deps: Deps, book: Book, persona: Persona): EmailMessage {
+export function startNotice(deps: Deps, book: Book, hosts: Persona[]): EmailMessage {
   return build(deps, `Started: ${book.title}`, [
     `Production has started on "${book.title}" by ${book.author} (Project Gutenberg #${book.gutenbergId}).`,
-    `Host: ${persona.name}. Feed: ${book.feedSlug}.`,
+    `${hosts.length > 1 ? "Hosts" : "Host"}: ${hostNames(hosts)}. Feed: ${book.feedSlug}.`,
     "You will get another email with a link to listen when the audio is ready.",
   ]);
 }
 
 export function audioReady(
-  deps: Deps, book: Book, persona: Persona, approvalId: string, durationSecs: number, costUsd: number,
+  deps: Deps, book: Book, hosts: Persona[], approvalId: string, durationSecs: number, costUsd: number,
   isReplacement = false
 ): EmailMessage {
   const minutes = Math.round(durationSecs / SECONDS_PER_MINUTE);
@@ -53,7 +54,7 @@ export function audioReady(
     deps,
     `${isReplacement ? "New audio" : "Audio"} is ready: ${book.title}`,
     [
-      `${opening}: about ${minutes} minutes, hosted by ${persona.name}.`,
+      `${opening}: about ${minutes} minutes, hosted by ${hostNames(hosts)}.`,
       `Spent on this Book so far: $${costUsd.toFixed(2)}.`,
       "The link opens a page with a player and the Approve and Reject buttons. You need to be logged in to the admin area.",
     ],
@@ -86,7 +87,7 @@ function splitParagraphs(text: string | null): string[] {
 
 /** The Final post: the web copy in full and a link to the approved audio (E01-REQ-10). */
 export function finalPost(
-  deps: Deps, book: Book, persona: Persona, episode: Episode,
+  deps: Deps, book: Book, hosts: Persona[], episode: Episode,
   details: { approvalId: string; costUsd: number; isReplacement: boolean }
 ): EmailMessage {
   const minutes = Math.round((episode.durationSecs ?? 0) / SECONDS_PER_MINUTE);
@@ -97,7 +98,7 @@ export function finalPost(
     deps,
     `${details.isReplacement ? "New Final post" : "Final post"}: ${book.title}`,
     [
-      `${opening}: the episode (about ${minutes} minutes, hosted by ${persona.name}) and its web copy below.`,
+      `${opening}: the episode (about ${minutes} minutes, hosted by ${hostNames(hosts)}) and its web copy below.`,
       `Episode title: ${episode.title}`,
       "Episode description:",
       ...splitParagraphs(episode.description),

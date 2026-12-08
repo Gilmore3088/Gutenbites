@@ -22,7 +22,7 @@ export async function ingestStep(book: Book, deps: Deps): Promise<StepOutcome> {
 
   if (await spendLimitReached(deps)) return "held";
 
-  const [persona] = personasForBook(book, config);
+  const hosts = personasForBook(book, config);
   voicesForBook(book, config);
 
   const rdf = await gutenberg.fetchRdf(book.gutenbergId);
@@ -43,8 +43,8 @@ export async function ingestStep(book: Book, deps: Deps): Promise<StepOutcome> {
   const timesNamed = await store.countEvents(book.id, BOOK_NAMED_EVENT);
   const noticesSent = await store.countEvents(book.id, START_NOTICE_EVENT);
   if (noticesSent < Math.max(timesNamed, 1)) {
-    await email.send(startNotice(deps, named, persona));
-    await store.logEvent(book.id, START_NOTICE_EVENT, null, null, { persona: persona.slug });
+    await email.send(startNotice(deps, named, hosts));
+    await store.logEvent(book.id, START_NOTICE_EVENT, null, null, { persona: hosts[0].slug, persona_slugs: hosts.map((p) => p.slug) });
   }
 
   const text = await gutenberg.fetchText(book.gutenbergId);
