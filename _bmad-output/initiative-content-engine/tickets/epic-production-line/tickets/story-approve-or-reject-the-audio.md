@@ -8,7 +8,7 @@ okrs: [OKR-3]
 invariants: [INV-1]
 context: [_bmad-output/initiative-content-engine/tickets/epic-production-line/arch-epic-production-line/arch-epic-production-line.md, _bmad-output/initiative-content-engine/tickets/epic-production-line/prd-epic-production-line/prd-epic-production-line.md, .impeccable.md]
 after: [1]
-refined: false
+refined: true
 hitl: false
 risk: medium
 ---
@@ -59,9 +59,10 @@ Verify: The owner rejects an audio and receives a new one, approves it and recei
 
 ## Notes
 
+- Decision (2026-12-08): the owner approved this story as written.
 - Story 1 is merged to main (pull request 1). Its player page gains the Approve and Reject buttons in this story.
-- [ASSUMPTION: A rejection can carry an optional short note. The engine uses the note when it regenerates. Answers E01-OQ-2.]
-- [ASSUMPTION: A rejection regenerates the script and the narration, not the narration alone. A new reading of the same script rarely fixes a rejected audio.]
-- [ASSUMPTION: The engine sends one reminder after 2 days and no more. The Book then waits for the owner. Answers E01-OQ-3.]
-- [ASSUMPTION: In this story the Final post email shows the audio and the Review as written in Story 1. Its own Approve and Reject buttons arrive in Story 3.]
-- [ASSUMPTION: Each regeneration counts toward the Book cost and the monthly spend limit.]
+- Decision (2026-12-08): a rejection can carry an optional short note. The engine uses the note when it regenerates. Answers E01-OQ-2.
+- Decision (2026-12-08): a rejection regenerates the script and the narration, not the narration alone. A new reading of the same script rarely fixes a rejected audio.
+- Decision (2026-12-08): the engine sends one reminder after 2 days and no more. The Book then waits for the owner. Answers E01-OQ-3.
+- Decision (2026-12-08): in this story the Final post email shows the audio and the Review as written in Story 1. Its own Approve and Reject buttons arrive in Story 3.
+- Decision (2026-12-08): each regeneration counts toward the Book cost and the monthly spend limit.
