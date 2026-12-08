@@ -8,7 +8,7 @@ okrs: [OKR-4]
 invariants: [INV-2]
 context: [_bmad-output/initiative-content-engine/tickets/epic-production-line/arch-epic-production-line/arch-epic-production-line.md, _bmad-output/initiative-content-engine/tickets/epic-production-line/prd-epic-production-line/prd-epic-production-line.md, .impeccable.md]
 after: [2]
-refined: false
+refined: true
 hitl: false
 risk: high
 ---
@@ -57,11 +57,12 @@ Verify: The owner approves a Final post and opens both emailed links to the live
 
 ## Notes
 
+- Decision (2026-12-08): the owner approved this story as written.
 - Stories 1 and 2 are merged to main (pull requests 1 and 3).
 - This story is the first to publish to the public. Its risk is high for that reason.
-- [ASSUMPTION: The web copy is the Episode title, the Episode description and the Review. A rejection regenerates all three and keeps the audio.]
-- [ASSUMPTION: A rejection of the Final post can carry an optional short note, as in Story 2. Three rejections stop the Book.]
-- [ASSUMPTION: Each Episode description and each Review carries one line that says AI wrote and narrated it. Answers E01-OQ-9.]
-- [ASSUMPTION: The must-never list in the Epic PRD stands: no invented facts, no advice, no human pretence. Answers E01-OQ-1.]
-- [ASSUMPTION: A manual fix means the owner or a developer changed the Book's text, audio or state by hand. A rejection is not a manual fix.]
-- [ASSUMPTION: The owner checks the narration service's terms for ad-funded use before the first real Episode goes public. The build does not wait for this. See E01-OQ-8.]
+- Decision (2026-12-08): the web copy is the Episode title, the Episode description and the Review. A rejection regenerates all three and keeps the audio.
+- Decision (2026-12-08): a rejection of the Final post can carry an optional short note, as in Story 2. Three rejections stop the Book.
+- Decision (2026-12-08): each Episode description and each Review carries one line that says AI wrote and narrated it. Answers E01-OQ-9.
+- Decision (2026-12-08): the must-never list in the Epic PRD stands: no invented facts, no advice, no human pretence. Answers E01-OQ-1.
+- Decision (2026-12-08): a manual fix means the owner or a developer changed the Book's text, audio or state by hand. A rejection is not a manual fix.
+- Decision (2026-12-08): the owner checks the narration service's terms for ad-funded use before the first real Episode goes public. The build does not wait for this. See E01-OQ-8.
