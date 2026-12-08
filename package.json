@@ -11,7 +11,10 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "pipeline": "tsx scripts/run-pipeline.ts",
-    "seed": "tsx scripts/seed-feeds.ts"
+    "seed": "tsx scripts/seed-feeds.ts",
+    "worker": "tsx scripts/run-worker.ts",
+    "worker:mock": "tsx scripts/mock-episode-run.ts",
+    "book:start": "tsx scripts/start-book.ts"
   },
   "keywords": [],
   "author": "",
@@ -26,6 +29,7 @@
     "next": "^14.2.35",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "resend": "6.42.0",
     "typescript": "^6.0.2"
   },
   "devDependencies": {

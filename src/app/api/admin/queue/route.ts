@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabase, verifyAdmin } from "@/lib/supabase";
 import { isSupabaseConfigured } from "@/lib/config";
+import { defaultPersonaSlug } from "@/lib/engine-config";
 import { validateQueueInput, type QueueInput } from "./validate";
 
 export async function POST(request: NextRequest) {
@@ -58,6 +59,8 @@ export async function POST(request: NextRequest) {
       gutenberg_id,
       feed_slug: body.feed_slug,
       status: "queued",
+      // Books queued here go to the production worker with the default host persona.
+      persona_slugs: [defaultPersonaSlug()],
       title: `Gutenberg #${gutenberg_id}`,
       author: "Unknown",
       language: "en",

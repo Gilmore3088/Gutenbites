@@ -1,6 +1,6 @@
 import { getSupabase } from "./supabase";
 
-const BUCKET = process.env.STORAGE_BUCKET ?? "gutenbites";
+const BUCKET = process.env.STORAGE_BUCKET || "gutenbites";
 
 const MAX_UPLOAD_RETRIES = 3;
 const UPLOAD_RETRY_DELAYS = [1000, 3000, 10000];
