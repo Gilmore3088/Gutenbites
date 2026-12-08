@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { config } from "./config";
+import { legacyClaudeModel } from "./engine-config";
 
 let client: Anthropic | null = null;
 
@@ -21,7 +22,7 @@ export async function askClaude(
   options: { model?: string; maxTokens?: number; system?: string } = {}
 ): Promise<ClaudeResponse> {
   const claude = getClaude();
-  const model = options.model ?? "claude-haiku-4-20250414";
+  const model = options.model ?? legacyClaudeModel();
   const maxTokens = options.maxTokens ?? 4096;
 
   const response = await claude.messages.create({

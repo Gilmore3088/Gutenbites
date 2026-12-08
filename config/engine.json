@@ -1,0 +1,37 @@
+{
+  "models": {
+    "script": "claude-sonnet-5-5",
+    "review": "claude-sonnet-5-5",
+    "summary": "claude-haiku-5-5",
+    "legacy": "claude-haiku-5-5"
+  },
+  "tts": {
+    "provider": "elevenlabs",
+    "models": { "openai": "tts-1", "elevenlabs": "eleven_flash_v2", "mock": "mock" }
+  },
+  "prices": {
+    "note": "US dollars. Assumed list prices; check them against each provider's price page before relying on the totals.",
+    "claude": {
+      "claude-sonnet-5-5": { "inputPerMillionTokens": 3, "outputPerMillionTokens": 15 },
+      "claude-haiku-5-5": { "inputPerMillionTokens": 1, "outputPerMillionTokens": 5 }
+    },
+    "ttsPerMillionChars": { "openai": 15, "elevenlabs": 150, "mock": 0 }
+  },
+  "script": {
+    "minWords": 1500,
+    "maxWords": 4500,
+    "targetWords": 3000,
+    "maxRewrites": 3,
+    "maxInputChars": 500000,
+    "summaryPartChars": 150000,
+    "maxOutputTokens": 8192
+  },
+  "audio": { "minSecs": 600, "maxSecs": 1800 },
+  "limits": {
+    "maxStepFailures": 3,
+    "maxRegenerations": 3,
+    "bookCeilingUsd": 5,
+    "defaultMonthlyLimitUsd": 25
+  },
+  "email": { "from": "GutenBites <onboarding@resend.dev>" }
+}

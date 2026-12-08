@@ -21,8 +21,54 @@ ingest -> clean -> segment -> enrich -> synthesize -> postprocess -> qa -> publi
 | `qa` | Automated checks plus an admin approval queue |
 | `publish` | Adds approved episodes to the podcast RSS feeds |
 
-The orchestrator (`src/pipeline/orchestrator.ts`) moves each title through these states and can
-run on a schedule through a protected cron endpoint.
+The orchestrator (`src/pipeline/orchestrator.ts`) moves each title through these states. This
+is the older whole-book path; it no longer runs on a schedule.
+
+## Content engine: one summary episode per book
+
+The newer path turns one book into one 10 to 30 minute summary episode, hosted by one of six
+AI personas (`config/personas.json`), plus a written review. Nothing publishes without the
+owner's approval.
+
+```
+queued -> ingested -> cleaned -> scripted -> narrated -> audio pending
+```
+
+| Step | What it does |
+|---|---|
+| `ingest` | Checks the spend limit and that Project Gutenberg lists the book as public domain in the USA, emails a start notice, saves the text |
+| `clean` | Strips Gutenberg boilerplate |
+| `write` | Claude writes the persona's script (1,500 to 4,500 words) and a review |
+| `narrate` | Each script line is spoken in that persona's configured voice |
+| `finish` | ffmpeg levels the audio; a length outside 10 to 30 minutes sends the book back for a rewrite |
+| `announce` | Emails the owner a link to a logged-in page with a player |
+
+Each step saves its work before the next begins, so a failed step is retried alone. After three
+failures the book is stopped and the owner is emailed. Every paid call is recorded in
+`book_costs`, and no new book starts once the month's spend reaches the limit in `settings`
+(default $25). Approve and reject buttons, publishing and two-host episodes are later stories.
+
+### Production worker
+
+Production runs in GitHub Actions (`.github/workflows/production-worker.yml`), not on Vercel,
+because finishing audio needs ffmpeg. It runs every 15 minutes and can be started by hand from
+the Actions tab, where you can also name a new book.
+
+Repository **secrets**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`,
+`ELEVENLABS_API_KEY`, `RESEND_API_KEY`, `OWNER_EMAIL`.
+
+Repository **variables**: `SITE_URL`, `PERSONA_VOICE_MARGO_VALE` (one per persona you use), and
+optionally `TTS_PROVIDER`, `EMAIL_FROM`, `STORAGE_BUCKET`.
+
+Before the first run, apply `supabase/migrations/002_content_engine.sql` to the database.
+
+```bash
+npm run worker:mock                                   # one book end to end, no accounts or cost (needs ffmpeg)
+npm run book:start -- --book 1342 --feed classics     # name a book (default persona: margo-vale)
+npm run worker                                        # run the worker once against real services
+```
+
+Model names, prices and limits live in `config/engine.json`; they are not written into code.
 
 ## Web app
 
@@ -53,12 +99,13 @@ npm test
 | `TTS_PROVIDER` | `elevenlabs` (default), `mock` or `openai` (see below) |
 | `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | ElevenLabs narration |
 | `OPENAI_API_KEY`, `OPENAI_TTS_VOICE` | Only for `TTS_PROVIDER=openai` |
-| `STORAGE_BUCKET` | Audio storage bucket |
-| `CRON_SECRET` | Protects the scheduled pipeline endpoint |
+| `STORAGE_BUCKET` | Supabase Storage bucket for text and audio |
+| `RESEND_API_KEY`, `OWNER_EMAIL`, `EMAIL_FROM`, `SITE_URL` | Owner emails and the links in them |
+| `PERSONA_VOICE_<PERSONA>` | Narration voice for each host persona |
 
 Set `MOCK_TTS=true` to run the pipeline without paying for narration.
 
-`TTS_PROVIDER=openai` uses `tts-1`, which OpenAI
+`TTS_PROVIDER=openai` uses `tts-1` (and needs `OPENAI_API_KEY`), which OpenAI
 [shuts down on 2027-01-06](https://developers.openai.com/api/docs/deprecations).
 
 Product requirements: [`gutenbites-prd.md`](gutenbites-prd.md).

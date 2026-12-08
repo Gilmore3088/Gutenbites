@@ -2,12 +2,12 @@ import { execSync } from "child_process";
 import { readFileSync, unlinkSync, mkdtempSync } from "fs";
 import path from "path";
 import os from "os";
+import { ttsModel, ttsProvider } from "./engine-config";
 
 const MAX_CHUNK_CHARS = 4096; // OpenAI per-request cap, the lowest of the providers
 const MAX_RETRIES = 3;
 const RETRY_DELAYS_MS = [1000, 5000, 15000];
-const USE_MOCK_TTS = process.env.MOCK_TTS === "true";
-const TTS_PROVIDER = process.env.TTS_PROVIDER ?? "elevenlabs"; // "elevenlabs" | "openai" | "mock"
+const TTS_PROVIDER = ttsProvider(); // "elevenlabs" | "openai" | "mock"
 
 export function chunkTextBySentence(text: string): string[] {
   const sentences = text.match(/[^.!?]+[.!?]+[\s]*/g) || [text];
@@ -45,7 +45,8 @@ function generateMockAudio(): Buffer {
 
 async function synthesizeOpenAI(
   text: string,
-  voice: string
+  voice: string,
+  model: string
 ): Promise<Buffer> {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new Error("OPENAI_API_KEY is not set");
@@ -61,7 +62,7 @@ async function synthesizeOpenAI(
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "tts-1",
+          model,
           input: text,
           voice: voice,
           response_format: "mp3",
@@ -86,7 +87,8 @@ async function synthesizeOpenAI(
 
 async function synthesizeElevenLabs(
   text: string,
-  voiceId: string
+  voiceId: string,
+  model: string
 ): Promise<Buffer> {
   const apiKey = process.env.ELEVENLABS_API_KEY;
   if (!apiKey) throw new Error("ELEVENLABS_API_KEY is not set");
@@ -106,7 +108,7 @@ async function synthesizeElevenLabs(
           },
           body: JSON.stringify({
             text,
-            model_id: "eleven_flash_v2",
+            model_id: model,
             voice_settings: { stability: 0.5, similarity_boost: 0.75 },
           }),
         }
@@ -131,21 +133,42 @@ export async function synthesizeChunk(
   text: string,
   voiceId?: string
 ): Promise<{ audio: Buffer; charCount: number }> {
-  if (USE_MOCK_TTS || TTS_PROVIDER === "mock") {
+  if (TTS_PROVIDER === "mock") {
     return { audio: generateMockAudio(), charCount: text.length };
   }
 
   let audio: Buffer;
 
   if (TTS_PROVIDER === "openai") {
-    // Opt-in only: OpenAI shuts down tts-1 on 2027-01-06
+    // Opt-in only: OpenAI retires its narration model on 2027-01-06
     // Voice options: alloy, echo, fable, onyx, nova, shimmer
     const voice = process.env.OPENAI_TTS_VOICE ?? "onyx";
-    audio = await synthesizeOpenAI(text, voice);
+    audio = await synthesizeOpenAI(text, voice, ttsModel());
   } else {
     const voice = voiceId ?? process.env.ELEVENLABS_VOICE_ID ?? "";
-    audio = await synthesizeElevenLabs(text, voice);
+    audio = await synthesizeElevenLabs(text, voice, ttsModel());
   }
 
   return { audio, charCount: text.length };
+}
+
+export interface VoiceRequest {
+  provider: string;
+  model: string;
+  voice: string;
+}
+
+/** Narrates text in one named voice; the provider, model and voice all come from configuration. */
+export async function synthesizeWithVoice(
+  text: string,
+  request: VoiceRequest
+): Promise<{ audio: Buffer; charCount: number }> {
+  const { provider, model, voice } = request;
+  if (provider === "openai") {
+    return { audio: await synthesizeOpenAI(text, voice, model), charCount: text.length };
+  }
+  if (provider === "elevenlabs") {
+    return { audio: await synthesizeElevenLabs(text, voice, model), charCount: text.length };
+  }
+  throw new Error(`Unknown narration provider "${provider}"`);
 }

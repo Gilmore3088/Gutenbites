@@ -25,7 +25,7 @@ describe("synthesizeChunk provider selection", () => {
     vi.unstubAllGlobals();
   });
 
-  it.each([undefined, "", "unknown"])(
+  it.each([undefined, ""])(
     "should_use_elevenlabs_when_provider_is_%s",
     async (provider) => {
       const { url, body } = await synthesizeWith(provider);
@@ -34,6 +34,11 @@ describe("synthesizeChunk provider selection", () => {
       expect(body.model_id).toBe("eleven_flash_v2");
     }
   );
+
+  it("should_reject_an_unknown_provider_without_calling_anyone", async () => {
+    await expect(synthesizeWith("unknown")).rejects.toThrow("No narration model");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 
   it("should_use_openai_only_when_explicitly_selected", async () => {
     const { url } = await synthesizeWith("openai");

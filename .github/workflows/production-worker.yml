@@ -1,0 +1,87 @@
+name: Production worker
+
+# Runs the content-engine worker (design decision AD-1). Each run moves every
+# Book in production forward as far as it can go, then stops.
+#
+# - On a schedule: picks up queued Books and retries failed steps.
+# - By hand ("Run workflow"): optionally names a new Book first.
+#
+# GitHub only runs schedules from the default branch (main).
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      gutenberg_id:
+        description: "Project Gutenberg book number to start (leave empty to only run the worker)"
+        required: false
+        type: string
+      feed:
+        description: "Feed slug for the new Book"
+        required: false
+        default: "classics"
+        type: string
+      persona:
+        description: "Host persona slug (see config/personas.json)"
+        required: false
+        default: "margo-vale"
+        type: string
+
+# Never run two workers at once: a second run waits for the first to finish.
+concurrency:
+  group: production-worker
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  work:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
+      SITE_URL: ${{ vars.SITE_URL }}
+      EMAIL_FROM: ${{ vars.EMAIL_FROM }}
+      TTS_PROVIDER: ${{ vars.TTS_PROVIDER }}
+      STORAGE_BUCKET: ${{ vars.STORAGE_BUCKET }}
+      PERSONA_VOICE_MARGO_VALE: ${{ vars.PERSONA_VOICE_MARGO_VALE }}
+      PERSONA_VOICE_FELIX_OKAFOR: ${{ vars.PERSONA_VOICE_FELIX_OKAFOR }}
+      PERSONA_VOICE_IMOGEN_HALE: ${{ vars.PERSONA_VOICE_IMOGEN_HALE }}
+      PERSONA_VOICE_BRAM_ALDER: ${{ vars.PERSONA_VOICE_BRAM_ALDER }}
+      PERSONA_VOICE_NELL_QUINCE: ${{ vars.PERSONA_VOICE_NELL_QUINCE }}
+      PERSONA_VOICE_DEE_MARLOW: ${{ vars.PERSONA_VOICE_DEE_MARLOW }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -n 1
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Name a new Book
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.gutenberg_id != '' }}
+        env:
+          BOOK_ID: ${{ inputs.gutenberg_id }}
+          BOOK_FEED: ${{ inputs.feed }}
+          BOOK_PERSONA: ${{ inputs.persona }}
+        run: npm run book:start -- --book "$BOOK_ID" --feed "$BOOK_FEED" --persona "$BOOK_PERSONA"
+
+      - name: Run the worker
+        run: npm run worker

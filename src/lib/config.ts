@@ -20,7 +20,7 @@ export const config = {
     serviceRoleKey: () => required("SUPABASE_SERVICE_ROLE_KEY"),
   },
   storage: {
-    bucket: () => process.env.STORAGE_BUCKET ?? "gutenbites",
+    bucket: () => process.env.STORAGE_BUCKET || "gutenbites",
   },
   elevenlabs: {
     apiKey: () => process.env.ELEVENLABS_API_KEY ?? "",
