@@ -18,20 +18,20 @@ sources:
 - [Context](#context): objective, what is out, what binds this epic
 - [Invariants](#invariants): none added here
 - [Journeys and flows](#journeys-and-flows): one book from named to published
-- [Requirements](#requirements): 28 numbered rules for builders
+- [Requirements](#requirements): 31 numbered rules for builders
 - [Rules, edge cases and failure modes](#rules-edge-cases-and-failure-modes): rejections, silence, failures
 - [Instrumentation](#instrumentation): what proves each OKR
 - [Seams](#seams): outside services and sibling epics
 - [Product specifics](#product-specifics): what the AI writing must and must not do
 - [Changes to the parent](#changes-to-the-parent): two parent questions answered
-- [Chunky story slice map](#chunky-story-slice-map): three stories and full coverage
-- [Open questions](#open-questions): nine questions with owners
+- [Chunky story slice map](#chunky-story-slice-map): four stories and full coverage
+- [Open questions](#open-questions): eleven questions with owners
 
 ## Context
 
 **Parent:** [GutenBites content engine](../../../prd-content-engine/prd-content-engine.md), epic E01.
 
-**Objective:** one approved Book becomes a 10 to 15 minute Episode and a written Review, published after both owner approvals.
+**Objective:** one approved Book becomes a 10 to 30 minute Episode and a written Review, published after both owner approvals.
 
 **Done when (owner's words):** "one book end to end."
 
@@ -48,6 +48,7 @@ sources:
 - "If I reject it regenerates."
 - "I want to know when the pipeline starts."
 - "Once each audio is ready, I get it via email and I can listen."
+- "I'd like 4-6 personas. Each with a distinct personality and voice. Sometimes they have solo episodes, sometimes 2." The owner then agreed: one Persona first, two-host Episodes as a fourth story.
 
 ## Invariants
 
@@ -59,7 +60,7 @@ This epic adds no invariant. The five parent invariants bind it.
 
 1. The owner names a Book, for example *Pride and Prejudice*. The engine checks the Book and emails a start notice. (E01-REQ-01, E01-REQ-02, E01-REQ-03)
 2. The engine writes the episode script and the Review. (E01-REQ-04, E01-REQ-05)
-3. The engine narrates the script and emails the audio. The owner listens to about 12 minutes. (E01-REQ-06, E01-REQ-07)
+3. The engine narrates the script and emails the audio. The owner listens to about 20 minutes. (E01-REQ-06, E01-REQ-07)
 4. The owner approves the audio. The engine sends the Final post: the audio and the web copy. (E01-REQ-08, E01-REQ-10)
 5. The owner approves the Final post. The Episode and the Review go live, and the engine emails both links. (E01-REQ-12, E01-REQ-13, E01-REQ-14)
 
@@ -87,11 +88,11 @@ stateDiagram-v2
 
 ## Requirements
 
-Requirements 03, 07, 08, 09, 11, 15, 16 and 17 come from the owner's words. [ASSUMPTION: John proposed every other requirement, and every number in them except the 10 to 15 minutes.]
+Requirements 03, 07, 08, 09, 11, 15, 16 and 17 come from the owner's words. [ASSUMPTION: John proposed every other requirement, and every number in them except the 30 minute maximum. The 10 minute minimum is the owner's first figure, kept by John.]
 
 **Starting a book**
 
-- **E01-REQ-01 — Start a book:** WHEN the owner names a Book and its Feed, the engine shall start production of that Book.
+- **E01-REQ-01 — Start a book:** WHEN the owner names a Book, its Feed and its Personas, the engine shall start production of that Book.
 - **E01-REQ-02 — Public domain check:** IF Project Gutenberg does not list the Book as public domain in the USA, THEN the engine shall refuse the Book.
 - **E01-REQ-03 — Start notice:** WHEN production of a Book starts, the engine shall email the owner a start notice.
 
@@ -99,8 +100,11 @@ Requirements 03, 07, 08, 09, 11, 15, 16 and 17 come from the owner's words. [ASS
 
 - **E01-REQ-04 — Script:** The engine shall write one episode script that summarizes the whole Book.
 - **E01-REQ-05 — Review:** The engine shall write one Review of the Book.
-- **E01-REQ-06 — Episode length:** The engine shall produce Episode audio between 10 and 15 minutes long.
-- **E01-REQ-27 — Length check:** IF the Episode audio is shorter than 10 minutes or longer than 15 minutes, THEN the engine shall regenerate the Episode before emailing the owner.
+- **E01-REQ-29 — Persona script:** The engine shall write each script in the personality of the Episode's Persona.
+- **E01-REQ-30 — Persona voice:** The engine shall narrate each Persona's lines in that Persona's own voice.
+- **E01-REQ-31 — Two hosts:** WHERE an Episode has two Personas, the engine shall write the script as a conversation between both Personas.
+- **E01-REQ-06 — Episode length:** The engine shall produce Episode audio between 10 and 30 minutes long.
+- **E01-REQ-27 — Length check:** IF the Episode audio is shorter than 10 minutes or longer than 30 minutes, THEN the engine shall regenerate the Episode before emailing the owner.
 
 **Audio approval**
 
@@ -147,7 +151,7 @@ Requirements 03, 07, 08, 09, 11, 15, 16 and 17 come from the owner's words. [ASS
 | The owner answers the same email twice | Keeps the first answer | E01-REQ-28 |
 | The Book is not public domain in the USA | Refuses the Book | E01-REQ-02 |
 | The Book already has a published Episode | Refuses to start it again | E01-REQ-23 |
-| The audio is outside 10 to 15 minutes | Regenerates before emailing | E01-REQ-27 |
+| The audio is outside 10 to 30 minutes | Regenerates before emailing | E01-REQ-27 |
 | An outside service fails or times out | Retries that step only; after 3 failures stops and emails the owner | E01-REQ-19, E01-REQ-18 |
 | The month's spend reaches the spend limit | Starts no new Book that month | E01-REQ-22 |
 
@@ -176,7 +180,11 @@ Requirements 03, 07, 08, 09, 11, 15, 16 and 17 come from the owner's words. [ASS
 
 ### AI-written script and review
 
-[ASSUMPTION: the owner has not yet said what a good episode sounds like. John proposed everything in this section. See episode quality (E01-OQ-1).]
+**A good episode (owner's words):** "fun, educational, good story, something you can listen to and feel smarter but manage to repeat."
+
+John reads "manage to repeat" as: the listener can retell the Book's main points afterwards.
+
+[ASSUMPTION: the owner has not said what an episode must never do. John proposed the voice, the must-never list and the quality bar below.]
 
 - **Voice:** warm, literary, refined, as [`.impeccable.md`](../../../../../.impeccable.md) sets out for the brand.
 - **Must never:** state as fact something the Book does not contain; give medical, legal or financial advice; present the narrator as a human.
@@ -194,8 +202,9 @@ Both changes are applied in the parent document.
 
 [ASSUMPTION: John proposed this split.]
 
-- **Story 1 — Name a book, get its audio by email.** The owner names a Book and receives a start notice, then a 10 to 15 minute audio. Delivers E01-UJ-1 beats 1 to 3.
+- **Story 1 — Name a book, get its audio by email.** The owner names a Book and receives a start notice, then a 10 to 30 minute audio. Delivers E01-UJ-1 beats 1 to 3.
 - **Story 2 — Approve or reject the audio.** The owner's answer moves the Book on or regenerates the audio; silence brings a reminder. Delivers E01-UJ-1 beat 4 and the first and third alternate flows.
+- **Story 4 — A two-host episode.** The owner names a Book with two Personas and hears a conversation in two voices. Repeats E01-UJ-1 with two Personas. Built last.
 - **Story 3 — Approve the final post and see it live.** The owner approves the Final post and finds the Episode and Review published. Delivers E01-UJ-1 beat 5 and the second alternate flow.
 
 **100% REQ Coverage Matrix**
@@ -205,6 +214,8 @@ Both changes are applied in the parent document.
 | E01-REQ-01, E01-REQ-02, E01-REQ-03 | Story 1 |
 | E01-REQ-04, E01-REQ-05, E01-REQ-06, E01-REQ-27 | Story 1 |
 | E01-REQ-07 | Story 1 |
+| E01-REQ-29, E01-REQ-30 | Story 1 |
+| E01-REQ-31 | Story 4 |
 | E01-REQ-18, E01-REQ-19 | Story 1 |
 | E01-REQ-21 (OKR-1), E01-REQ-22, E01-REQ-23 | Story 1 |
 | E01-REQ-08, E01-REQ-09, E01-REQ-16 | Story 2 |
@@ -222,12 +233,14 @@ Uncovered items: none.
 
 | ID | Question | Owner | Needed by | Blocks |
 |---|---|---|---|---|
-| **E01-OQ-1 — Episode quality** | What does a good episode sound like, and what must it never do? | Owner | Before Story 1 writes a script | E01-REQ-04, E01-REQ-05 |
+| **E01-OQ-1 — Episode quality** | Partly answered; see Product specifics. Still open: what must an episode never do? | Owner | Before Story 3 publishes | E01-REQ-04 |
 | **E01-OQ-2 — Rejection reason** | Does the owner give a reason with a rejection, so the engine can fix that problem? | Owner | Before Story 2 | E01-REQ-09, E01-REQ-11 |
 | **E01-OQ-3 — Reminder timing** | Is 2 days the right wait before a reminder, and does the engine remind more than once? | Owner | Before Story 2 | E01-REQ-15 |
-| **E01-OQ-4 — Spend limit amount** | What is the monthly spend limit? Same as the parent's spend limit (OQ-4). | Owner | Before Story 1 runs with paid services | E01-REQ-22 |
+| **E01-OQ-4 — Spend limit amount** | The owner has no figure. John proposes $25 a month until Story 1 shows the real cost of one Book. | Owner | Before Story 1 runs with paid services | E01-REQ-22 |
 | **E01-OQ-5 — Where audio work runs** | Proposed in the [technical design](../arch-epic-production-line/arch-epic-production-line.md): a scheduled GitHub Actions worker. Approved by the owner. | Owner | Answered | E01-REQ-06 |
 | **E01-OQ-6 — Email service** | Proposed in the [technical design](../arch-epic-production-line/arch-epic-production-line.md): Resend sends links; the owner answers on a logged-in page. Approved by the owner. | Owner | Answered | E01-REQ-03, E01-REQ-07 |
-| **E01-OQ-7 — Review shape** | How long is a Review, and what does it contain? | Owner | Before Story 1 writes a Review | E01-REQ-05 |
+| **E01-OQ-7 — Review shape** | The owner said "max 30 minutes". The owner then said the Episode can run up to 30 minutes. The Review's length and contents are not yet stated; John proposes 600 to 900 words: what the Book is about, why it matters, and who will enjoy it. | Owner | Before Story 1 writes a Review | E01-REQ-05, E01-REQ-06 |
 | **E01-OQ-8 — Narration rights** | Do the narration service's terms allow ad-funded episodes? Same as the parent's question (OQ-5). | Owner | Before Story 3 publishes | E01-REQ-12 |
+| **E01-OQ-10 — The cast** | John drafted six Personas in the [cast](../../../prd-content-engine/cast.md). The owner has not yet reacted, and no narration voice is chosen. | Owner | Before Story 1 writes a script | E01-REQ-29, E01-REQ-30 |
+| **E01-OQ-11 — Two-host episodes** | Answered by the owner: one Persona first; two-host Episodes are Story 4. | Owner | Answered | E01-REQ-31 |
 | **E01-OQ-9 — AI label** | Must each Episode and Review say that AI wrote and narrated it? Linked to the parent's AI content rules (OQ-6). | Owner | Before Story 3 publishes | E01-REQ-12, E01-REQ-13 |

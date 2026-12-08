@@ -23,7 +23,7 @@ sources:
 - [Data schema and migrations](#data-schema-and-migrations): new tables and columns
 - [Component and state flows](#component-and-state-flows): who does what, in order
 - [AI and probabilistic boundaries](#ai-and-probabilistic-boundaries): limits on the AI writing
-- [Invariants and decisions](#invariants-and-decisions): seven decisions, AD-1 to AD-7
+- [Invariants and decisions](#invariants-and-decisions): seven approved decisions, AD-1 to AD-7, and one proposed, AD-8
 - [Stack](#stack): one new dependency
 - [Spine impact and deferred](#spine-impact-and-deferred): what is left to the build
 - [Open questions](#open-questions): four, all for the owner
@@ -34,7 +34,7 @@ sources:
 
 **Answers:** where audio work runs (E01-OQ-5) and which email service (E01-OQ-6).
 
-**Drives:** all 28 requirements, E01-REQ-01 to E01-REQ-28. **Binds:** audio approval (INV-1), post approval (INV-2), public domain only (INV-3), spend limit (INV-4), one per book (INV-5).
+**Drives:** all 31 requirements, E01-REQ-01 to E01-REQ-31. **Binds:** audio approval (INV-1), post approval (INV-2), public domain only (INV-3), spend limit (INV-4), one per book (INV-5).
 
 **No parent architecture document exists.** Inline, in brief:
 
@@ -135,8 +135,8 @@ sequenceDiagram
 | **What the model does** | Writes the script and the Review. Code does everything else: fetching, checks, state changes, emails, publishing. |
 | **Models and voices** | Named in configuration (AD-6). |
 | **Long books** | A Book that fits the model's input goes in whole. A longer Book is summarized part by part first, then the script is written from those summaries. |
-| **Checks before narration** | The script must be 1,500 to 2,250 words, which is about 10 to 15 minutes of speech. A script outside that range is rewritten before any audio is paid for. |
-| **Checks after narration** | The audio length is measured; outside 10 to 15 minutes it is regenerated (E01-REQ-27). |
+| **Checks before narration** | The script must be 1,500 to 4,500 words, which is about 10 to 30 minutes of speech. A script outside that range is rewritten before any audio is paid for. |
+| **Checks after narration** | The audio length is measured; outside 10 to 30 minutes it is regenerated (E01-REQ-27). |
 | **Untrusted text** | Book text is data. The model has no tools and takes no actions, so text inside a Book cannot make the engine do anything. |
 | **Quality gate** | The owner's two approvals. No automatic score ships or blocks an Episode. |
 | **Circuit breakers** | 3 tries for each step; 3 regenerations for each item; the monthly spend limit; a spend ceiling for one Book. |
@@ -183,7 +183,7 @@ sequenceDiagram
 - **Binds:** E01-REQ-03, E01-REQ-07, E01-REQ-14, E01-REQ-15, E01-REQ-26, E01-REQ-28; answers E01-OQ-6.
 - **Prevents:** large audio attachments, guessing at email replies, and approvals by anyone holding a forwarded email.
 - **Rule:** The website shall accept an approval answer only from the logged-in owner. The first answer for an Approval record stands.
-- **Why:** a 12 minute audio is about 12 MB. A page gives a player, two buttons and a reason box. Resend sends the emails.
+- **Why:** a 30 minute audio is about 28 MB. A page gives a player, two buttons and a reason box. Resend sends the emails.
 
 ### AD-6 — Model and voice names live in configuration
 
@@ -196,6 +196,15 @@ sequenceDiagram
 - **Binds:** E01-REQ-21, E01-REQ-22; spend limit (INV-4).
 - **Prevents:** unnoticed spend.
 - **Rule:** The worker shall record a Cost record for every paid call. The worker shall compare the month's total with the spend limit before starting a Book.
+
+### AD-8 — Each Persona has a voice in configuration; audio is built line by line
+
+- **Binds:** E01-REQ-29, E01-REQ-30, E01-REQ-31.
+- **Prevents:** two Personas sounding alike, and a rebuild when Story 4 adds a second host.
+- **Rule:** The worker shall narrate each script line in the configured voice of that line's Persona.
+- **Why:** a script marked by speaker works for one host and for two. Today the code holds one voice for each Feed.
+
+[ASSUMPTION: Winston proposed AD-8 after the owner asked for Personas. The owner has not approved it.]
 
 ## Stack
 
@@ -220,7 +229,7 @@ Everything else is already in the project. The worker installs `ffmpeg` on the G
 
 | Question | Who answers | Blocks |
 |---|---|---|
-| Is there a Resend account, and which address should the emails come from? | Owner | Story 1 |
-| Which email address receives the approvals? | Owner | Story 1 |
+| Which address do the emails come from? The owner deferred this. Story 1 can use the email service's test sender. | Owner | Before E02; not Story 1 |
+| Answered: the owner's own email address, held in configuration and not written in this repository. | Owner | Answered |
 | The worker needs the service keys stored as GitHub secrets. The owner must add them. | Owner | Story 1 |
 | Does the GitHub plan's included minutes cover a private repository's worker runs? | Owner | Story 1 at volume, not for one book |

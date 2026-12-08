@@ -34,13 +34,13 @@ sources:
 
 **What it is (owner's words):** "We are not narrating a whole book. We are creating podcasts and book reviews for each Gutenberg book."
 
-**Per book (owner's words):** "10-15 min episode summarizing the book, written review on the site."
+**Per book (owner's words):** "10-15 min episode summarizing the book, written review on the site." Later: "episode can run up to 30 minutes."
 
 **Why now (owner's words):** "I believe we have the skillset now."
 
 **Who pays:** advertisers, for the attention of podcast listeners (podcast ads) and website visitors (website ads). No premium subscription.
 
-**Who it serves:** [ASSUMPTION: people who want the substance of a classic book in 10 to 15 minutes, or who search the web for a review of one. The owner has not described the listener.]
+**Who it serves:** [ASSUMPTION: people who want the substance of a classic book in 10 to 30 minutes, or who search the web for a review of one. The owner has not described the listener.]
 
 **Owner's role:** one to two hours a week to review, update, and approve. Everything else runs without the owner.
 
@@ -59,7 +59,7 @@ The owner set the OKR-1 Good band and the OKR-4 Passable band ("7 books/wk is th
 | **OKR-3 — Owner time** | Owner hours per week | not measured | 3 | 2 | 1 | The owner notes it at each weekly review | E03, E01 |
 | **OKR-4 — Hands-off books** | Books per week whose episode and review publish with no manual fix | 0 | 7 (owner) | 14 | 30 | Pipeline event log, read weekly | E01, E02 |
 
-[ASSUMPTION: about $10 of ad income per 1,000 downloads; about $1 to $5 per book to write and narrate one episode; so 7 books a week costs about $30 to $150 a month plus hosting, and $500 profit needs roughly 55,000 to 70,000 downloads a month. None of these figures is verified. See ad income per download (OQ-8).]
+[ASSUMPTION: about $10 of ad income per 1,000 downloads; about $1 to $8 per book to write and narrate one episode; so 7 books a week costs about $30 to $240 a month plus hosting, and $500 profit needs roughly 55,000 to 80,000 downloads a month. None of these figures is verified. See ad income per download (OQ-8).]
 
 **Counter-metrics:** [ASSUMPTION: both proposed by John.]
 
@@ -70,8 +70,9 @@ The owner set the OKR-1 Good band and the OKR-4 Passable band ("7 books/wk is th
 
 **In now:**
 
-- One summary episode of 10 to 15 minutes and one written review for each book.
+- One summary episode of 10 to 30 minutes and one written review for each book.
 - The five epics in the [Epic map](#epic-map).
+- Four to six Personas host the Episodes. Owner: "each with a distinct personality and voice. Sometimes they have solo episodes, sometimes 2."
 - [ASSUMPTION: English-language books only, because the existing feeds and voices are English.]
 
 **Later:**
@@ -109,7 +110,8 @@ The owner set the OKR-1 Good band and the OKR-4 Passable band ("7 books/wk is th
 |---|---|---|---|
 | **Book** | One Project Gutenberg title | proposed, approved, in production, published | Database (`titles`) |
 | **Book list** | The plan for four weeks: this week, next week, next 2 weeks | proposed, approved | Database |
-| **Episode** | One 10 to 15 minute audio summary of a book | generated, audio approved, rejected, published | Database; audio in file storage |
+| **Episode** | One 10 to 30 minute audio summary of a book | generated, audio approved, rejected, published | Database; audio in file storage |
+| **Persona** | One of four to six hosts, each with a distinct personality and voice; an Episode has one or two | defined, retired | Database |
 | **Review** | The written review of a book, shown on the site | drafted, published | Database |
 | **Final post** | The episode and the final web copy, sent to the owner together | awaiting approval, approved, rejected, published | Database |
 | **Approval** | One owner decision on a book list, an audio, or a final post | requested, approved, rejected | Database |
@@ -197,7 +199,7 @@ flowchart TD
 | ID | Capability | Owning Epics | OKRs Moved |
 |---|---|---|---|
 | **CAP-1 — Write script and review** | Turn one Book into an episode script and a Review | E01 | OKR-4, OKR-1 |
-| **CAP-2 — Narrate the episode** | Turn the script into finished 10 to 15 minute audio | E01 | OKR-4 |
+| **CAP-2 — Narrate the episode** | Turn the script into finished 10 to 30 minute audio | E01 | OKR-4 |
 | **CAP-3 — Owner approvals** | Ask the owner by email; act on approve or reject | E01, E03 | OKR-3 |
 | **CAP-4 — Cost control** | Record Book cost; stop at the spend limit | E01 | OKR-1 |
 | **CAP-5 — Propose books** | Propose and schedule Books for four weeks | E02 | OKR-4, OKR-2 |
@@ -265,15 +267,16 @@ Saved for this epic:
 
 | ID | Decision or question | Who settles it | Needed by |
 |---|---|---|---|
-| **OQ-1 — Review time** | Two approvals per Book at 7 Books a week is 14 approvals and 70 to 105 minutes of listening. Does that fit one to two hours (OKR-3)? | Owner | Before E03 starts |
+| **OQ-1 — Review time** | Two approvals per Book at 7 Books a week is 14 approvals and 70 to 210 minutes of listening. Does that fit one to two hours (OKR-3)? | Owner | Before E03 starts |
 | **OQ-2 — No answer** | Answered by the owner: the engine reminds the owner. Details sit in the E01 document. | Owner | Answered |
 | **OQ-3 — Rejected final post** | Answered by the owner: the engine regenerates the web copy. Details sit in the E01 document. | Owner | Answered |
 | **OQ-4 — Spend limit** | What is the monthly spend limit for the spend limit rule (INV-4)? | Owner | Before E01 runs unattended |
 | **OQ-5 — Narration rights** | Do the narration service's terms allow ad-funded episodes? The April document lists this as a blocker. | Owner | Before the first public Episode |
 | **OQ-6 — AI content rules** | What do podcast apps and ad networks require of AI-written, AI-narrated shows, and what audience do ad networks require? | E04, E05 | E04 start |
 | **OQ-7 — Where audio work runs** | Proposed in the E01 technical design: a scheduled GitHub Actions worker. Approved by the owner. | Owner | Answered |
-| **OQ-8 — Ad income per download** | What does a 10 to 15 minute episode earn per 1,000 downloads? | E05 | Before E05 starts |
+| **OQ-8 — Ad income per download** | What does a 10 to 30 minute episode earn per 1,000 downloads? | E05 | Before E05 starts |
 | **OQ-9 — Date or profit** | If downloads fall short in month six, does the owner hold the date or the $500? | Owner | Month three review |
+| **OQ-11 — The cast** | John drafted six Personas in the [cast](cast.md); the owner has not yet reacted. Who chooses the Persona or pair for each Book once E02 proposes Books? | Owner | Before E01 writes a script |
 | **OQ-10 — Older documents** | The April document and the README describe whole-book narration. Who updates or retires them? | Owner | E01 start |
 
 **Risks to the whole:** [ASSUMPTION: John's assessment.]
