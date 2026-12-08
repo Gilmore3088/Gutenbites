@@ -1,0 +1,63 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Name a book, get its audio by email"
+description = "The owner names a Book and a Persona, receives a start notice, then an email linking to a 10 to 30 minute audio in that Persona's voice. The owner first adds the service keys as GitHub secrets and picks the Persona's narration voice."
+verify = "The owner names one Book and one Persona, gets a start notice, then an email whose link plays a 10 to 30 minute audio in that Persona's voice."
+covers = ["E01-REQ-01", "E01-REQ-02", "E01-REQ-03", "E01-REQ-04", "E01-REQ-05", "E01-REQ-06", "E01-REQ-07", "E01-REQ-18", "E01-REQ-19", "E01-REQ-21", "E01-REQ-22", "E01-REQ-23", "E01-REQ-27", "E01-REQ-29", "E01-REQ-30"]
+okrs = ["OKR-1"]
+invariants = ["INV-3", "INV-4", "INV-5"]
+context = ["_bmad-output/initiative-content-engine/tickets/epic-production-line/arch-epic-production-line/arch-epic-production-line.md", "_bmad-output/initiative-content-engine/tickets/epic-production-line/prd-epic-production-line/prd-epic-production-line.md", "_bmad-output/initiative-content-engine/prd-content-engine/cast.md", ".impeccable.md"]
+after = []
+hitl = true
+risk = "medium"
+references = ["architecture — _bmad-output/initiative-content-engine/tickets/epic-production-line/arch-epic-production-line/arch-epic-production-line.md (AD-1, AD-2, AD-5, AD-6, AD-7, AD-8)"]
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Approve or reject the audio"
+description = "The owner's answer on the approval page moves the Book on or regenerates the audio; silence brings a reminder."
+verify = "The owner rejects an audio and receives a new one, approves it and receives the Final post, and gets a reminder after ignoring an email."
+covers = ["E01-REQ-08", "E01-REQ-09", "E01-REQ-15", "E01-REQ-16", "E01-REQ-20", "E01-REQ-25", "E01-REQ-26", "E01-REQ-28"]
+okrs = ["OKR-3"]
+invariants = ["INV-1"]
+context = ["_bmad-output/initiative-content-engine/tickets/epic-production-line/arch-epic-production-line/arch-epic-production-line.md", "_bmad-output/initiative-content-engine/tickets/epic-production-line/prd-epic-production-line/prd-epic-production-line.md", ".impeccable.md"]
+after = [1]
+hitl = false
+risk = "medium"
+references = ["architecture — _bmad-output/initiative-content-engine/tickets/epic-production-line/arch-epic-production-line/arch-epic-production-line.md (AD-3, AD-5)"]
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Approve the final post and see it live"
+description = "The owner approves the Final post and finds the Episode on the Feed and the Review on the Book's page; a rejection regenerates the web copy."
+verify = "The owner approves a Final post and opens both emailed links to the live Episode and Review."
+covers = ["E01-REQ-10", "E01-REQ-11", "E01-REQ-12", "E01-REQ-13", "E01-REQ-14", "E01-REQ-17", "E01-REQ-24"]
+okrs = ["OKR-4"]
+invariants = ["INV-2"]
+context = ["_bmad-output/initiative-content-engine/tickets/epic-production-line/arch-epic-production-line/arch-epic-production-line.md", "_bmad-output/initiative-content-engine/tickets/epic-production-line/prd-epic-production-line/prd-epic-production-line.md", ".impeccable.md"]
+after = [2]
+hitl = false
+risk = "high"
+references = ["architecture — _bmad-output/initiative-content-engine/tickets/epic-production-line/arch-epic-production-line/arch-epic-production-line.md (AD-3, AD-4)"]
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "A two-host episode"
+description = "The owner names a Book with two Personas and hears a conversation in two voices."
+verify = "The owner names one Book with two Personas and receives an audio in which both voices speak in turn."
+covers = ["E01-REQ-31"]
+okrs = []
+invariants = []
+context = ["_bmad-output/initiative-content-engine/tickets/epic-production-line/arch-epic-production-line/arch-epic-production-line.md", "_bmad-output/initiative-content-engine/tickets/epic-production-line/prd-epic-production-line/prd-epic-production-line.md", "_bmad-output/initiative-content-engine/prd-content-engine/cast.md"]
+after = [3]
+hitl = false
+risk = "low"
+references = ["architecture — _bmad-output/initiative-content-engine/tickets/epic-production-line/arch-epic-production-line/arch-epic-production-line.md (AD-8)"]
+refine = true

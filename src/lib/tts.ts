@@ -2,6 +2,7 @@ import { execSync } from "child_process";
 import { readFileSync, unlinkSync, mkdtempSync } from "fs";
 import path from "path";
 import os from "os";
+import { ttsModel } from "./engine-config";
 
 const MAX_CHUNK_CHARS = 4096; // OpenAI TTS supports up to 4096 chars per request
 const MAX_RETRIES = 3;
@@ -45,7 +46,8 @@ function generateMockAudio(): Buffer {
 
 async function synthesizeOpenAI(
   text: string,
-  voice: string
+  voice: string,
+  model: string
 ): Promise<Buffer> {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new Error("OPENAI_API_KEY is not set");
@@ -61,7 +63,7 @@ async function synthesizeOpenAI(
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "tts-1",
+          model,
           input: text,
           voice: voice,
           response_format: "mp3",
@@ -86,7 +88,8 @@ async function synthesizeOpenAI(
 
 async function synthesizeElevenLabs(
   text: string,
-  voiceId: string
+  voiceId: string,
+  model: string
 ): Promise<Buffer> {
   const apiKey = process.env.ELEVENLABS_API_KEY;
   if (!apiKey) throw new Error("ELEVENLABS_API_KEY is not set");
@@ -106,7 +109,7 @@ async function synthesizeElevenLabs(
           },
           body: JSON.stringify({
             text,
-            model_id: "eleven_turbo_v2",
+            model_id: model,
             voice_settings: { stability: 0.5, similarity_boost: 0.75 },
           }),
         }
@@ -139,13 +142,34 @@ export async function synthesizeChunk(
 
   if (TTS_PROVIDER === "elevenlabs") {
     const voice = voiceId ?? process.env.ELEVENLABS_VOICE_ID ?? "";
-    audio = await synthesizeElevenLabs(text, voice);
+    audio = await synthesizeElevenLabs(text, voice, ttsModel());
   } else {
     // Default: OpenAI TTS
     // Voice options: alloy, echo, fable, onyx, nova, shimmer
     const voice = process.env.OPENAI_TTS_VOICE ?? "onyx";
-    audio = await synthesizeOpenAI(text, voice);
+    audio = await synthesizeOpenAI(text, voice, ttsModel());
   }
 
   return { audio, charCount: text.length };
+}
+
+export interface VoiceRequest {
+  provider: string;
+  model: string;
+  voice: string;
+}
+
+/** Narrates text in one named voice; the provider, model and voice all come from configuration. */
+export async function synthesizeWithVoice(
+  text: string,
+  request: VoiceRequest
+): Promise<{ audio: Buffer; charCount: number }> {
+  const { provider, model, voice } = request;
+  if (provider === "openai") {
+    return { audio: await synthesizeOpenAI(text, voice, model), charCount: text.length };
+  }
+  if (provider === "elevenlabs") {
+    return { audio: await synthesizeElevenLabs(text, voice, model), charCount: text.length };
+  }
+  throw new Error(`Unknown narration provider "${provider}"`);
 }
