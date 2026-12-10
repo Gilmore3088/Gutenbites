@@ -1,0 +1,110 @@
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400&family=EB+Garamond:ital@0;1&display=swap");
+
+.library {
+  --night: #0d0906;
+  --parchment: #efe4cd;
+  --gilt: #d6b374;
+  --serif-display: "Cormorant Garamond", Garamond, serif;
+  background: var(--night);
+  color: var(--parchment);
+  font: 1.25rem/1.55 "EB Garamond", Garamond, serif;
+}
+
+.library a { color: inherit; text-decoration: none; }
+.library .small-caps { font-variant: small-caps; letter-spacing: 0.12em; color: var(--gilt); }
+
+.library-nav {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 5vw;
+  background: linear-gradient(#000d, transparent);
+}
+
+.library-nav ul { display: flex; gap: 28px; list-style: none; }
+.library-logo { font: italic 400 1.9rem var(--serif-display); }
+
+.room {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  min-height: 100vh;
+  padding: 120px 7vw 100px;
+  background-size: cover;
+  background-position: center;
+}
+
+.room::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(0deg, var(--night) 2%, transparent 55%),
+    linear-gradient(90deg, #0d0906e6 0%, #0d090677 48%, #0d090611 100%);
+}
+
+.room-text { max-width: 640px; text-shadow: 0 2px 16px #000; }
+
+.room h1,
+.room h2 {
+  font: 500 clamp(3rem, 7vw, 6.5rem) / 0.98 var(--serif-display);
+  margin: 10px 0 22px;
+}
+
+.room blockquote { font: italic 400 1.85rem/1.35 var(--serif-display); margin-bottom: 30px; }
+
+.room-button {
+  display: inline-block;
+  padding: 12px 34px;
+  border: 1px solid var(--gilt);
+  background: #0d090688;
+  font-variant: small-caps;
+  letter-spacing: 0.14em;
+  text-shadow: none;
+  transition: background 0.25s, color 0.25s;
+}
+
+.library .room-button:hover,
+.library .room-button:focus-visible { background: var(--gilt); color: var(--night); }
+
+.portrait {
+  position: absolute;
+  right: 8vw;
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(27vw, 360px);
+  padding: 14px;
+  background: linear-gradient(135deg, #f0d28a, #7a5620 30%, #d9b565 55%, #5c3f15 80%, #c9a252);
+  box-shadow: 0 40px 80px #000d, 0 0 90px #e7a94b33;
+}
+
+.portrait img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: top;
+  border: 6px solid #1a1008;
+}
+
+.portrait figcaption {
+  padding-top: 10px;
+  text-align: center;
+  color: #241606;
+  font-variant: small-caps;
+  letter-spacing: 0.1em;
+}
+
+.library-footer { padding: 50px 7vw; text-align: center; }
+.library-footer p { margin-top: 12px; font-size: 1rem; opacity: 0.6; }
+
+@media (max-width: 800px) {
+  .library-nav-room { display: none; }
+  .room { flex-direction: column; justify-content: flex-end; align-items: flex-start; }
+  .portrait { position: static; transform: none; order: -1; width: 55vw; margin: 0 auto 32px; }
+}

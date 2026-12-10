@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import { BookReview } from "./book-review";
+import { commonsImage, findRoom, HALL_PAINTING } from "@/lib/rooms";
+import { LibraryFooter, LibraryNav } from "../../library-chrome";
+import "../../library-pages.css";
 
 interface Chapter {
   id: string;
@@ -61,7 +64,6 @@ export default function BookPage() {
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [scrolled, setScrolled] = useState(false);
 
   const [introExpanded, setIntroExpanded] = useState(false);
   const [currentChapterIdx, setCurrentChapterIdx] = useState<number | null>(null);
@@ -87,12 +89,6 @@ export default function BookPage() {
       .catch((err: Error) => setError(err.message))
       .finally(() => setLoading(false));
   }, [id]);
-
-  useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 40);
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
 
   const playChapter = useCallback(
     (idx: number) => {
@@ -180,51 +176,28 @@ export default function BookPage() {
 
   if (loading) {
     return (
-      <div
-        style={{
-          minHeight: "100vh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          color: "var(--ink-muted)",
-          fontFamily: "var(--font-mono)",
-          fontSize: "0.8rem",
-          letterSpacing: "0.1em",
-        }}
-      >
-        Loading...
+      <div className="library library-page library-message">
+        <p>Fetching your book…</p>
       </div>
     );
   }
 
   if (error || !book) {
     return (
-      <div
-        style={{
-          minHeight: "100vh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          color: "var(--ink-muted)",
-          fontFamily: "var(--font-body)",
-          textAlign: "center",
-          padding: "2rem",
-        }}
-      >
-        <div>
-          <p style={{ fontSize: "1.25rem", marginBottom: "1rem" }}>
-            {error ?? "Book not found"}
-          </p>
-          <a href="/browse" className="btn-primary">
-            Browse Library
-          </a>
-        </div>
+      <div className="library library-page library-message">
+        <p>{error ?? "Book not found"}</p>
+        <a href="/browse" className="btn-primary">
+          Browse the library
+        </a>
       </div>
     );
   }
 
+  const room = findRoom(book.gutenberg_id);
+  const backdrop = commonsImage(room?.painting ?? HALL_PAINTING, 1920);
+
   return (
-    <>
+    <div className="library library-page">
       <audio
         ref={audioRef}
         onTimeUpdate={handleTimeUpdate}
@@ -234,44 +207,29 @@ export default function BookPage() {
         onPause={() => setIsPlaying(false)}
       />
 
-      {/* NAV */}
-      <nav className={`nav ${scrolled ? "scrolled" : "scrolled"}`}>
-        <div className="nav-inner">
-          <a href="/" className="nav-brand">
-            G{"ü"}ten<span>Bites</span>
-          </a>
-          <ul className="nav-links">
-            <li>
-              <a href="/#feeds">Feeds</a>
-            </li>
-            <li>
-              <a href="/#how-it-works">How it works</a>
-            </li>
-            <li>
-              <a href="/browse" aria-current="page">
-                Listen
-              </a>
-            </li>
-            <li>
-              <a href="/#subscribe" className="nav-cta">
-                Get Early Access
-              </a>
-            </li>
-          </ul>
-        </div>
-      </nav>
+      <LibraryNav />
 
       {/* MAIN CONTENT */}
       <main className="book-detail-main">
         {/* BOOK HEADER */}
-        <section className="book-header-section">
+        <section
+          className="book-header-section"
+          style={{ backgroundImage: `url('${backdrop}')` }}
+        >
           <div className="book-header-inner">
             <div className="book-header-cover">
-              <div className="book-cover-art">
-                <div className="book-cover-spine" />
-                <div className="book-cover-title">{book.title}</div>
-                <div className="book-cover-author">{book.author}</div>
-              </div>
+              {room ? (
+                <figure className="portrait">
+                  <img src={commonsImage(room.portrait, 600)} alt={room.author} />
+                  <figcaption>{room.author}</figcaption>
+                </figure>
+              ) : (
+                <div className="book-cover-art">
+                  <div className="book-cover-spine" />
+                  <div className="book-cover-title">{book.title}</div>
+                  <div className="book-cover-author">{book.author}</div>
+                </div>
+              )}
             </div>
 
             <div className="book-header-info">
@@ -458,73 +416,9 @@ export default function BookPage() {
         </div>
       )}
 
-      {/* FOOTER */}
-      <footer className="footer" style={{ paddingBottom: chapters.length > 0 ? "6rem" : undefined }}>
-        <div className="footer-inner">
-          <div>
-            <div className="footer-brand">G{"ü"}tenBites</div>
-            <p className="footer-tagline">
-              The world&rsquo;s great literature, freely accessible to every
-              person with ears.
-            </p>
-          </div>
-
-          <div className="footer-links">
-            <div className="footer-col">
-              <h4>Product</h4>
-              <ul>
-                <li>
-                  <a href="/#feeds">Feeds</a>
-                </li>
-                <li>
-                  <a href="/browse">Browse Books</a>
-                </li>
-                <li>
-                  <a href="#">Premium</a>
-                </li>
-                <li>
-                  <a href="/admin">Admin</a>
-                </li>
-              </ul>
-            </div>
-            <div className="footer-col">
-              <h4>Company</h4>
-              <ul>
-                <li>
-                  <a href="#">About</a>
-                </li>
-                <li>
-                  <a href="#">Blog</a>
-                </li>
-                <li>
-                  <a href="#">Contact</a>
-                </li>
-              </ul>
-            </div>
-            <div className="footer-col">
-              <h4>Legal</h4>
-              <ul>
-                <li>
-                  <a href="#">Privacy</a>
-                </li>
-                <li>
-                  <a href="#">Terms</a>
-                </li>
-                <li>
-                  <a href="#">DMCA</a>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
-
-        <div className="footer-bottom">
-          <span>
-            &copy; 2026 G{"ü"}tenBites. All content from the public domain.
-          </span>
-          <span>Made with Claude &amp; good taste.</span>
-        </div>
-      </footer>
-    </>
+      <div style={{ paddingBottom: currentChapter ? "6rem" : undefined }}>
+        <LibraryFooter />
+      </div>
+    </div>
   );
 }
