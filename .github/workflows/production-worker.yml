@@ -13,6 +13,10 @@ on:
     - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
+      hide_ids:
+        description: "Hide published Books (Gutenberg numbers, space separated)"
+        required: false
+        type: string
       rerecord_id:
         description: "Re-record a published Book's audio (Gutenberg number)"
         required: false
@@ -92,6 +96,12 @@ jobs:
           BOOK_PERSONA: ${{ inputs.persona }}
         run: npm run book:start -- --book "$BOOK_ID" --feed "$BOOK_FEED" --persona "$BOOK_PERSONA"
 
+      - name: Hide Books
+        if: ${{ inputs.hide_ids != '' }}
+        env:
+          HIDE_IDS: ${{ inputs.hide_ids }}
+        run: npx tsx scripts/set-book-visibility.ts hide $HIDE_IDS
+
       - name: Re-record a Book
         if: ${{ inputs.rerecord_id != '' }}
         env:
@@ -100,5 +110,5 @@ jobs:
         run: npx tsx scripts/rerecord-book.ts "$REREC_ID" $REREC_FLAG
 
       - name: Run the worker
-        if: ${{ inputs.rerecord_id == '' }}
+        if: ${{ inputs.rerecord_id == '' && inputs.hide_ids == '' }}
         run: npm run worker
