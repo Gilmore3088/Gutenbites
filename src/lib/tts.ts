@@ -8,6 +8,8 @@ const MAX_CHUNK_CHARS = 4096; // OpenAI per-request cap, the lowest of the provi
 const MAX_RETRIES = 3;
 const RETRY_DELAYS_MS = [1000, 5000, 15000];
 const TTS_PROVIDER = ttsProvider(); // "elevenlabs" | "openai" | "mock"
+// Lower stability lets the voice vary its delivery; higher values sound flat
+const VOICE_SETTINGS = { stability: 0.35, similarity_boost: 0.75 };
 
 export function chunkTextBySentence(text: string): string[] {
   const sentences = text.match(/[^.!?]+[.!?]+[\s]*/g) || [text];
@@ -109,7 +111,7 @@ async function synthesizeElevenLabs(
           body: JSON.stringify({
             text,
             model_id: model,
-            voice_settings: { stability: 0.5, similarity_boost: 0.75 },
+            voice_settings: VOICE_SETTINGS,
           }),
         }
       );

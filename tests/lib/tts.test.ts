@@ -31,7 +31,7 @@ describe("synthesizeChunk provider selection", () => {
       const { url, body } = await synthesizeWith(provider);
 
       expect(url).toBe("https://api.elevenlabs.io/v1/text-to-speech/voice-123");
-      expect(body.model_id).toBe("eleven_flash_v2");
+      expect(body.model_id).toBe("eleven_multilingual_v2");
     }
   );
 
