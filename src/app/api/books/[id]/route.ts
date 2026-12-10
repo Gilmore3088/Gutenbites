@@ -4,6 +4,10 @@ import { publicBookView } from "@/lib/public-view";
 import { getSupabase } from "@/lib/supabase";
 import type { Chapter, Title } from "@/lib/supabase";
 
+// Always read the database: a cached answer keeps showing a Book after it is hidden
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
