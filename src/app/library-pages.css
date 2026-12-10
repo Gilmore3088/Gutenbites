@@ -1,0 +1,111 @@
+/* Dresses the browse and book pages in the homepage's library look. */
+
+.library.library-page {
+  --bg: #0d0906;
+  --bg-warm: #1d140c;
+  --surface: #17100a;
+  --ink: #efe4cd;
+  --ink-secondary: #dccdb0;
+  --ink-muted: #b3a182;
+  --ink-faint: #8f7e62;
+  --gold: #d6b374;
+  --gold-light: #e6c88e;
+  --gold-dark: #e6c88e;
+  --gold-bg: #2a1d10;
+  --border: #d6b37440;
+  --border-light: #d6b37422;
+  --font-display: "Cormorant Garamond", Garamond, serif;
+  --font-body: "EB Garamond", Garamond, serif;
+  --font-mono: "EB Garamond", Garamond, serif;
+  min-height: 100vh;
+}
+
+.library-page :is(.browse-hero-eyebrow, .filter-tab, .book-card-feed-badge, .book-card-stats,
+  .book-card-listen, .book-feed-badge, .book-author, .book-meta-label, .book-intro-toggle,
+  .audio-player-chapter-label) {
+  text-transform: none;
+  font-variant: small-caps;
+  font-size: 1rem;
+  letter-spacing: 0.1em;
+}
+
+.library-page :is(.chapter-num, .chapter-duration, .audio-time, .audio-speed-btn,
+  .book-review-note) { font-size: 1rem; }
+
+.library-page .browse-main,
+.library-page .book-detail-main { padding-top: 0; }
+
+.library-page .browse-hero {
+  padding-top: 11rem;
+  padding-bottom: 4rem;
+  border: 0;
+  background-size: cover;
+  background-position: center;
+}
+
+.library-page .browse-hero h1 { font-size: clamp(3rem, 7vw, 5.5rem); font-weight: 500; }
+.library-page .browse-filters { position: static; }
+.library-page .book-card { background: var(--surface); }
+.library-page .book-card:hover { box-shadow: 0 16px 36px #000b, 0 0 40px #e7a94b22; }
+.library-page .book-card-spine { display: none; }
+.library-page .book-card-art { width: 110px; flex-shrink: 0; object-fit: cover; object-position: top; }
+.library-page .book-card-title { font-size: 1.5rem; }
+.library-page .book-card-author { font-size: 1.05rem; }
+
+.library-page .book-header-section {
+  padding-top: 9rem;
+  background-color: var(--bg);
+  background-size: cover;
+  background-position: center;
+  color: var(--ink);
+  isolation: isolate;
+}
+
+.library-page .book-header-section::before {
+  z-index: -1;
+  background: linear-gradient(0deg, var(--bg) 0%, #0d0906b8 45%, #0d0906d9 100%);
+}
+
+.library-page .book-header-inner { grid-template-columns: 260px 1fr; }
+.library-page .book-header-info { text-shadow: 0 2px 14px #000; }
+.library-page .book-header-info .portrait { position: static; transform: none; }
+.library-page .book-header-cover .portrait { position: static; transform: none; width: 260px; }
+.library-page .book-title { color: var(--ink); font-size: clamp(2.6rem, 5vw, 4.5rem); font-weight: 500; }
+.library-page .book-author { color: var(--gold); font-size: 1.25rem; }
+.library-page .book-intro { color: var(--ink-secondary); font-size: 1.15rem; }
+.library-page .book-meta-value { color: var(--ink); }
+.library-page .book-meta-label { color: var(--ink-muted); }
+
+.library-page .btn-primary {
+  background: var(--gold);
+  color: #170f08;
+  border-radius: 0;
+  font-family: var(--font-body);
+  font-size: 1.15rem;
+  text-transform: none;
+  font-variant: small-caps;
+  text-shadow: none;
+}
+
+.library-page .btn-primary:hover { background: var(--gold-light); }
+.library-page .chapter-title-text { font-size: 1.15rem; }
+.library-page .audio-player { background: #1b110af2; border-top: 1px solid var(--border); }
+.library-page .audio-play-btn { color: #170f08; }
+.library-page .audio-play-btn:hover { background: var(--gold-light); }
+
+.library-message {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 900px) {
+  .library-page .book-header-inner { grid-template-columns: 1fr; }
+}
+
+/* Long pages: the menu scrolls away so it never sits on top of text */
+.library-page .library-nav { position: absolute; }

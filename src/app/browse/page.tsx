@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { commonsImage, findRoom, HALL_PAINTING } from "@/lib/rooms";
+import { LibraryFooter, LibraryNav } from "../library-chrome";
+import "../library-pages.css";
 
 interface BookEntry {
   id: string;
@@ -20,15 +23,6 @@ const FEED_LABELS: Record<string, string> = {
   "short-sharp": "Short & Sharp",
   "big-ideas": "Big Ideas",
   "hidden-gems": "Hidden Gems",
-};
-
-const FEED_COLORS: Record<string, string> = {
-  classics: "#2c1810",
-  "world-voices": "#1a3a2a",
-  "strange-gothic": "#2a1a2e",
-  "short-sharp": "#1a2a3a",
-  "big-ideas": "#3a2a1a",
-  "hidden-gems": "#1a3a3a",
 };
 
 const ALL_FEEDS = [
@@ -53,7 +47,6 @@ export default function BrowsePage() {
   const [books, setBooks] = useState<BookEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState<string>("all");
-  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     fetch("/api/books")
@@ -61,12 +54,6 @@ export default function BrowsePage() {
       .then((data) => setBooks(data.books ?? []))
       .catch(() => setBooks([]))
       .finally(() => setLoading(false));
-  }, []);
-
-  useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 40);
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   const filteredBooks =
@@ -79,42 +66,22 @@ export default function BrowsePage() {
   );
 
   return (
-    <>
-      {/* NAV */}
-      <nav className={`nav ${scrolled ? "scrolled" : "scrolled"}`}>
-        <div className="nav-inner">
-          <a href="/" className="nav-brand">
-            G{"ü"}ten<span>Bites</span>
-          </a>
-          <ul className="nav-links">
-            <li>
-              <a href="/#feeds">Feeds</a>
-            </li>
-            <li>
-              <a href="/#how-it-works">How it works</a>
-            </li>
-            <li>
-              <a href="/browse" aria-current="page">
-                Listen
-              </a>
-            </li>
-            <li>
-              <a href="/#subscribe" className="nav-cta">
-                Get Early Access
-              </a>
-            </li>
-          </ul>
-        </div>
-      </nav>
+    <div className="library library-page">
+      <LibraryNav />
 
       <main className="browse-main">
         {/* HERO */}
-        <div className="browse-hero">
+        <div
+          className="browse-hero"
+          style={{
+            backgroundImage: `linear-gradient(0deg, #0d0906, #0d090699), url('${commonsImage(HALL_PAINTING, 1920)}')`,
+          }}
+        >
           <div className="browse-hero-inner">
-            <div className="browse-hero-eyebrow">Published Titles</div>
-            <h1>Library</h1>
+            <div className="browse-hero-eyebrow">The shelves</div>
+            <h1>Every book in the library</h1>
             <p className="browse-hero-sub">
-              Browse our collection of AI-narrated classics
+              Take one down and stay a while.
             </p>
           </div>
         </div>
@@ -158,8 +125,7 @@ export default function BrowsePage() {
             ) : (
               <div className="browse-grid">
                 {filteredBooks.map((book) => {
-                  const spineColor =
-                    FEED_COLORS[book.feed_slug] ?? FEED_COLORS.classics;
+                  const room = findRoom(book.gutenberg_id);
                   const feedLabel =
                     FEED_LABELS[book.feed_slug] ?? book.feed_slug;
                   const runtime = formatRuntime(book.total_duration);
@@ -171,10 +137,14 @@ export default function BrowsePage() {
                       href={`/books/${book.gutenberg_id}`}
                       className="book-card"
                     >
-                      <div
-                        className="book-card-spine"
-                        style={{ background: spineColor }}
-                      />
+                      {room && (
+                        <img
+                          className="book-card-art"
+                          src={commonsImage(room.portrait, 300)}
+                          alt=""
+                          loading="lazy"
+                        />
+                      )}
                       <div className="book-card-body">
                         <span className="book-card-feed-badge">
                           {feedLabel}
@@ -213,73 +183,7 @@ export default function BrowsePage() {
         </div>
       </main>
 
-      {/* FOOTER */}
-      <footer className="footer">
-        <div className="footer-inner">
-          <div>
-            <div className="footer-brand">G{"ü"}tenBites</div>
-            <p className="footer-tagline">
-              The world&rsquo;s great literature, freely accessible to every
-              person with ears.
-            </p>
-          </div>
-
-          <div className="footer-links">
-            <div className="footer-col">
-              <h4>Product</h4>
-              <ul>
-                <li>
-                  <a href="/#feeds">Feeds</a>
-                </li>
-                <li>
-                  <a href="/browse">Browse Books</a>
-                </li>
-                <li>
-                  <a href="#">Premium</a>
-                </li>
-                <li>
-                  <a href="/admin">Admin</a>
-                </li>
-              </ul>
-            </div>
-            <div className="footer-col">
-              <h4>Company</h4>
-              <ul>
-                <li>
-                  <a href="#">About</a>
-                </li>
-                <li>
-                  <a href="#">Blog</a>
-                </li>
-                <li>
-                  <a href="#">Contact</a>
-                </li>
-              </ul>
-            </div>
-            <div className="footer-col">
-              <h4>Legal</h4>
-              <ul>
-                <li>
-                  <a href="#">Privacy</a>
-                </li>
-                <li>
-                  <a href="#">Terms</a>
-                </li>
-                <li>
-                  <a href="#">DMCA</a>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
-
-        <div className="footer-bottom">
-          <span>
-            &copy; 2026 G{"ü"}tenBites. All content from the public domain.
-          </span>
-          <span>Made with Claude &amp; good taste.</span>
-        </div>
-      </footer>
-    </>
+      <LibraryFooter />
+    </div>
   );
 }
