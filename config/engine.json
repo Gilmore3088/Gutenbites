@@ -6,8 +6,8 @@
     "legacy": "claude-haiku-5-5"
   },
   "tts": {
-    "provider": "openai",
-    "models": { "openai": "tts-1", "elevenlabs": "eleven_turbo_v2", "mock": "mock" }
+    "provider": "elevenlabs",
+    "models": { "openai": "tts-1", "elevenlabs": "eleven_flash_v2", "mock": "mock" }
   },
   "prices": {
     "note": "US dollars. Assumed list prices; check them against each provider's price page before relying on the totals.",

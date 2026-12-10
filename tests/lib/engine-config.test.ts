@@ -29,7 +29,7 @@ describe("loadEngineConfig (AD-6, AD-8)", () => {
       ...ENV, EMAIL_FROM: "", TTS_PROVIDER: "", CLAUDE_SCRIPT_MODEL: "", PERSONA_VOICE_MARGO_VALE: "",
     });
     expect(config.email.from).toMatch(/onboarding@resend\.dev/);
-    expect(config.ttsProvider).toBe("openai");
+    expect(config.ttsProvider).toBe("elevenlabs");
     expect(config.models.script).not.toBe("");
     expect(config.personas[0].voice).toBeNull();
   });
