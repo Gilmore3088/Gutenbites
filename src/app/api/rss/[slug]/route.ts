@@ -6,6 +6,10 @@ import { generateRssXml } from "@/rss/generate";
 
 const CACHE_MAX_AGE_SECONDS = 900; // 15 minutes
 
+// Always read the database: a cached answer keeps showing a Book after it is hidden
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }

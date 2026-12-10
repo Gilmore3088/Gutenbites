@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { getSupabase } from "@/lib/supabase";
 import { isSupabaseConfigured } from "@/lib/config";
 
+// Always read the database: a cached answer keeps showing a Book after it is hidden
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+
 export async function GET() {
   if (!isSupabaseConfigured()) {
     return NextResponse.json({ books: [] });
